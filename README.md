@@ -13,18 +13,30 @@ Rather than replacing stock firmware or modifying raw NAND partitions, ZyExtend 
 ## Key Capabilities
 
 - **One-Shot Automated Setup (`setup_zyextend.py`)**: Backs up stock encrypted + decrypted `.cfg`/`.xml`, enables LAN-only root SSH, unlocks restricted Zyxel web settings (`X_5067F0_DebugVersionFlag=1`), optionally renumbers LAN subnet (`192.168.10.1` etc.), deploys ZyExtend, enforces a custom dashboard password, configures a wireless repeater, and sets port `443`/`8444`.
-- **Dual-Band Wireless Repeater (`5 GHz` & `2.4 GHz`)**: Connects via `wlan0-vxd` (`5 GHz`) or `wlan1-vxd` (`2.4 GHz`) to an upstream hotspot/router, broadcasts downstream 2.4 GHz + 5 GHz SSIDs + Guest isolated VAP (`wlan1-vap1`), synchronizes same-radio AP/STA channels, supports DHCP + static IP fallback, saved Wi-Fi profiles, and anti-flapping automatic band failover.
-- **Security Hardened**:
-  - Standard OpenSSL RFC 2898 `PBKDF2-HMAC-SHA256` authentication (`pkcs8`, no plaintext/fast hashes, no default `admin/admin` left after setup).
-  - 256-bit random session cookies (`HttpOnly; Secure; SameSite=Lax`), CSRF validation, Referer/Host checks, and login rate limiting.
-  - LAN-only access (`iptables`/`ip6tables` drop rules verified on both `5 GHz` and `2.4 GHz` uplinks), privilege separation (`zyextend_ctl.sh`), and `zyextend_watchdog.sh` automatic stock fallback.
+- **Dual-Band Wireless Repeater (`5 GHz` & `2.4 GHz`)**: Connects via `wlan0-vxd` (`5 GHz` `802.11ac`) or `wlan1-vxd` (`2.4 GHz` `802.11n`) to an upstream hotspot/router, broadcasts downstream 2.4 GHz + 5 GHz SSIDs + Guest VAP (`wlan1-vap1`; `ebtables` isolation rules implemented, live client test pending), synchronizes same-radio AP/STA channels, supports BusyBox `udhcpc` DHCP + static IP fallback, saved Wi-Fi profiles, and band failover (`zyextend_watchdog.sh` implemented, end-to-end AP-off failover verification pending).
+- **Security Controls**:
+  - Standard OpenSSL RFC 2898 `PBKDF2-HMAC-SHA256` authentication (`pkcs8`, `2,048` iterations fixed by stock OpenSSL `1.0.2n`, no plaintext/fast hashes, no default ZyExtend password left after setup).
+  - 256-bit random session cookies (`Secure; SameSite=Lax`; set client-side because stock `mini_httpd` strips CGI `Set-Cookie`, so `HttpOnly` is unavailable — see [SECURITY.md](SECURITY.md)), CSRF validation, Referer/Host checks, and login rate limiting.
+  - LAN-only access (`iptables` IPv4 drop rules physically verified on both `5 GHz` and `2.4 GHz` uplinks; `ip6tables` drop rules verified installed, live IPv6 traffic test pending), parameterized root helper (`zyextend_ctl.sh`), and `zyextend_watchdog.sh` automatic stock fallback.
 - **Full Hardware Features**:
   - Firewall rules, NAT masquerading, Port Forwarding (`ZYEXTEND_PFWD`).
   - `tc` HTB + SFQ Bandwidth/QoS shaping, hardware NAT inspection (`pf_rt_fc`).
   - `dnsmasq --addn-hosts` DNS AdBlock, custom upstream DNS, local DNS overrides.
-  - USB Mass Storage inspection (`FAT32`/`exFAT`/`ext4`), read-only first mounting, safe eject, authenticated `vsftpd` FTP/FTPS file sharing.
-  - Per-LED hardware behavior control (`Power`, `PON`, `LOS`, `Internet`, `WiFi 2.4G`, `5G`, `WPS`) and presets (`Default`, `Stealth Night`, `Night Dim`).
-  - Non-executable JSON config export/import (`zyextend-config-v2`) & diagnostic tools (`ping`, `traceroute`, `nslookup`, `dmesg`).
+  - USB Mass Storage inspection (`FAT32`/`exFAT`/`ext4`), read-only first mounting, safe eject, and LAN-only authenticated `vsftpd` FTP sharing (`zyftp` / `nobody`).
+  - Per-LED hardware behavior control (`Power`, `xPON`, `Internet`, `Wi-Fi 2.4G`, `5G`, `USB`, `FXS`) and presets (`repeater`, `stealth`, `power_only`, `reset`).
+  - Non-executable JSON config export/import (`zyextend-config-v2`) & diagnostic tools (`ping`, `nslookup`, `dmesg`).
+
+---
+
+## Screenshots
+
+| Overview (Desktop) | Wireless & Dual-Band Repeater |
+| :---: | :---: |
+| ![Overview](docs/screenshots/overview.png) | ![Wireless](docs/screenshots/wireless.png) |
+
+| Connected Devices | System & Services | Mobile Layout |
+| :---: | :---: | :---: |
+| ![Devices](docs/screenshots/devices.png) | ![Services](docs/screenshots/services.png) | ![Mobile](docs/screenshots/mobile.png) |
 
 ---
 

@@ -19,7 +19,7 @@
 | LAN IP, Netmask & DHCP Pool | **Verified** | One-reboot XML patch (`setup_zyextend.py`) + `ccctest` / `network.cgi` | 0 B / 0 B / <1% | Verified `192.168.10.1/24` + DHCP `100–200` on Windows Ethernet |
 | Dual-Band Repeater (`wlan0-vxd` / `wlan1-vxd`) | **Verified** | `rtl8192cd` `vxd` (`opmode=8`) + `iwpriv` + `udhcpc -p` DHCP daemon + static fallback + `vxd_restore` cold reboot | <15 KB / 240 KB (`udhcpc`) / 1–3% | Verified 5 GHz & 2.4 GHz DHCP (`0%` loss `1.1.1.1`), bad-PSK rollback, cold reboot |
 | DNS Settings (`dnsmasq`) & DNS AdBlock | **Verified** | `/usr/sbin/dnsmasq` (`2.84rc2`, `--addn-hosts`) + `services.cgi` `adblock_set` | <50 KB / ~1 MB (already running) / <1% | `network.cgi` `action=dns` & `services.cgi` verified |
-| IPv6 Uplink Isolation & Route Table | **Rule-Verified (IPv4 Probe Verified)** | `ip6tables` `INPUT`/`FORWARD` DROP on active uplink + `route -n` display | <5 KB / 0 B / <1% | `ip6tables -L` verified active after cold boot; live IPv6 peer attack probe unrouted on host |
+| IPv6 Uplink Isolation & Route Table | **Rules Verified (Traffic Pending)** | `ip6tables` `INPUT`/`FORWARD` DROP on active uplink + `route -n` display | <5 KB / 0 B / <1% | `ip6tables -L` rules verified active after cold boot; actual IPv6 traffic verification pending |
 | Ethernet WAN (`eth0.5` / LAN4) | **Native / Existing Utils** | `broadband.cgi` (Legacy UI) or `brctl delif br0 eth0.5.0` + `iptables` | <10 KB / 0 B / <1% | Physical WAN port test |
 | 802.1Q VLANs & Policy Routing | **Native / Existing Utils** | `CONFIG_VLAN_8021Q=y`, `CONFIG_IP_MULTIPLE_TABLES=y`, `/bin/vconfig`, `/sbin/ip` | <10 KB / 0 B / <1% | CLI `vconfig` / `ip rule` |
 
@@ -28,9 +28,9 @@
 | Feature | Classification | Mechanism / Evidence | Est. Storage / RAM / CPU | Verification & Testing |
 | :--- | :--- | :--- | :--- | :--- |
 | Independent 2.4 GHz & 5 GHz AP Controls | **Verified** | `ccctest` (`WLANConfiguration.1` & `.5`), `ap_toggle` & `ap` | <5 KB / 0 B / <1% | `test_phaseD.py` & `wireless.cgi` |
-| Saved Profiles & Priority Band Failover | **Verified (Manual Switch)** | `profiles.conf` (12-field parser fixed) + `zyextend_watchdog.sh` (`180s` cooldown) + same-radio channel sync | <10 KB / shared watchdog / <1% | Live switch `5G` <-> `2.4G` & bad-PSK rollback verified; unmanned AP power-off failover pending |
+| Saved Profiles & Priority Band Failover | **Implemented (AP-Off Failover Pending)** | `profiles.conf` (12-field parser fixed) + `zyextend_watchdog.sh` (`180s` cooldown) + same-radio channel sync | <10 KB / shared watchdog / <1% | Live switch `5G` <-> `2.4G` & bad-PSK rollback verified; unmanned upstream AP power-off failover pending |
 | Non-Disruptive Wi-Fi Scanner | **Verified** | `iwpriv wlan{0,1} at_ss` -> `/proc/wlan{0,1}/SS_Result` (`scan.cgi`) | <5 KB / 0 B / transient | `test_phaseD.py` scanned networks without dropping uplink |
-| Isolated Guest Wi-Fi (`wlan1-vap1`) | **Rule-Verified (Client Pending)** | `WLANConfiguration.3` + `ebtables` L2 isolation from `wlan0`/`wlan1`/`eth0+` | <5 KB / 0 B / <1% | `guest_set 1` & `ebtables -L FORWARD` verified; live guest-client ping test pending |
+| Isolated Guest Wi-Fi (`wlan1-vap1`) | **Rules Implemented (Client Pending)** | `WLANConfiguration.3` + `ebtables` L2 isolation from `wlan0`/`wlan1`/`eth0+` | <5 KB / 0 B / <1% | `guest_set 1` & `ebtables -L FORWARD` verified; live guest-client ping verification pending |
 
 ## 3. Firewall, QoS & Hardware Control
 
