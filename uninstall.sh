@@ -1,9 +1,14 @@
 #!/bin/sh
 set -e
 
-if [ -f /tmp/zyextend_httpd.pid ]; then
-    kill "$(cat /tmp/zyextend_httpd.pid)" 2>/dev/null || true
-    rm -f /tmp/zyextend_httpd.pid
+[ -f /tmp/zyextend_watchdog.pid ] && kill "$(cat /tmp/zyextend_watchdog.pid)" 2>/dev/null || true
+[ -f /tmp/zyextend_udhcpc.pid ] && kill "$(cat /tmp/zyextend_udhcpc.pid)" 2>/dev/null || true
+[ -f /tmp/zyextend_httpd.pid ] && kill "$(cat /tmp/zyextend_httpd.pid)" 2>/dev/null || true
+[ -f /tmp/zyextend_httpd80.pid ] && kill "$(cat /tmp/zyextend_httpd80.pid)" 2>/dev/null || true
+rm -f /tmp/zyextend_watchdog.pid /tmp/zyextend_udhcpc.pid /tmp/zyextend_httpd.pid /tmp/zyextend_httpd80.pid
+
+if [ -x /var/app/zyextend/bin/zyextend_migrate.sh ]; then
+    /var/app/zyextend/bin/zyextend_migrate.sh --rollback >/dev/null 2>&1 || true
 fi
 
 umount /usr/shared/web/cgi-bin/menu.json 2>/dev/null || true
@@ -21,4 +26,4 @@ if [ -f "$startup" ] && grep -q '# BEGIN_ZYEXTEND_UI' "$startup"; then
 fi
 
 rm -rf /var/app/zyextend
-echo "AC001 Router Manager uninstalled."
+echo "ZyExtend uninstalled cleanly."

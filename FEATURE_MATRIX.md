@@ -17,7 +17,7 @@
 | Feature | Classification | Mechanism / Evidence | Est. Storage / RAM / CPU | Verification & Testing |
 | :--- | :--- | :--- | :--- | :--- |
 | LAN IP, Netmask & DHCP Pool | **Verified** | One-reboot XML patch (`setup_zyextend.py`) + `ccctest` / `network.cgi` | 0 B / 0 B / <1% | Verified `192.168.10.1/24` + DHCP `100–200` on Windows Ethernet |
-| Dual-Band Repeater (`wlan0-vxd` / `wlan1-vxd`) | **Verified** | `rtl8192cd` `vxd` (`opmode=8`) + `iwpriv` + `vxd_restore` boot persistence + static fallback (`udhcpc` segfaults) | <15 KB / 0 B / 1–3% | Verified `ieee8021x_ctrlport: 1`, `ping 1.1.1.1` `0%` loss (`13.8 ms`) |
+| Dual-Band Repeater (`wlan0-vxd` / `wlan1-vxd`) | **Verified** | `rtl8192cd` `vxd` (`opmode=8`) + `iwpriv` + `udhcpc -p` DHCP daemon + static fallback + `vxd_restore` cold reboot | <15 KB / 240 KB (`udhcpc`) / 1–3% | Verified 5 GHz & 2.4 GHz DHCP (`0%` loss `1.1.1.1`), bad-PSK rollback, cold reboot |
 | DNS Settings (`dnsmasq`) & DNS AdBlock | **Verified** | `/usr/sbin/dnsmasq` (`2.84rc2`, `--addn-hosts`) + `services.cgi` `adblock_set` | <50 KB / ~1 MB (already running) / <1% | `network.cgi` `action=dns` & `services.cgi` verified |
 | IPv6 Uplink Isolation & Route Table | **Verified** | `ip6tables` `INPUT`/`FORWARD` DROP on active uplink + `route -n` display | <5 KB / 0 B / <1% | `ip6tables -L -n -v`, `network.cgi` |
 | Ethernet WAN (`eth0.5` / LAN4) | **Native / Existing Utils** | `broadband.cgi` (Legacy UI) or `brctl delif br0 eth0.5.0` + `iptables` | <10 KB / 0 B / <1% | Physical WAN port test |
@@ -28,7 +28,7 @@
 | Feature | Classification | Mechanism / Evidence | Est. Storage / RAM / CPU | Verification & Testing |
 | :--- | :--- | :--- | :--- | :--- |
 | Independent 2.4 GHz & 5 GHz AP Controls | **Verified** | `ccctest` (`WLANConfiguration.1` & `.5`), `ap_toggle` & `ap` | <5 KB / 0 B / <1% | `test_phaseD.py` & `wireless.cgi` |
-| Saved Profiles & Priority Band Failover | **Verified** | `profiles.conf` + `zyextend_watchdog.sh` (`180s` cooldown) + same-radio channel sync | <10 KB / shared watchdog / <1% | `profile_save` / `vxd_set` verified |
+| Saved Profiles & Priority Band Failover | **Verified** | `profiles.conf` (12-field parser fixed) + `zyextend_watchdog.sh` (`180s` cooldown) + same-radio channel sync | <10 KB / shared watchdog / <1% | Live switch `primary` (5G) <-> `backup24` (2.4G) + `failover_set` verified |
 | Non-Disruptive Wi-Fi Scanner | **Verified** | `iwpriv wlan{0,1} at_ss` -> `/proc/wlan{0,1}/SS_Result` (`scan.cgi`) | <5 KB / 0 B / transient | `test_phaseD.py` scanned 6 networks without dropping uplink |
 | Isolated Guest Wi-Fi (`wlan1-vap1`) | **Verified** | `WLANConfiguration.3` + `ebtables` L2 isolation from `wlan0`/`wlan1`/`eth0+` | <5 KB / 0 B / <1% | `zyextend_ctl.sh guest_set` |
 
@@ -55,5 +55,5 @@
 | OpenVPN / Userspace WireGuard | **Cross-Compiled** | `CONFIG_TUN=y` in kernel; requires static `mips` big-endian binary | ~1.5–15 MB / 3–20 MB / 5–15% | Deferred (binary not bundled) |
 | Kernel WireGuard (`wireguard.ko`) | **Kernel Module** | Linux `4.4.140` lacks WireGuard; vendor kernel build tree absent | ~300 KB / <1 MB | Unsupported on stock firmware |
 | OpenWrt Replacement Firmware | **Unsupported** | Realtek `RTL9607C` / `RTL8812F` / GPON OMCI rely on proprietary blobs | — | Out of scope (non-destructive extension only) |
-| BusyBox `udhcpc` on `vxd` | **Unsupported** | BusyBox `v1.26.2` `udhcpc` segfaults (`SIGSEGV` in `libc-2.23.so`) on `wlan*-vxd` | — | Handled cleanly via automatic static fallback |
+| Dynamic Uplink DHCP (`udhcpc -p`) | **Verified** | BusyBox `udhcpc` requires `-p <pidfile>` (otherwise Zyxel vendor patch dereferences `NULL` `pidfile` and segfaults); `-b` keeps renewal daemon running, with static fallback if DHCP server absent | Included in busybox / 240 KB | Verified on both `wlan0-vxd` & `wlan1-vxd` (`192.168.1.28` + `0%` loss) |
 | NTFS / USB Serial / USB Printer | **Unsupported** | `CONFIG_NTFS_FS`, `CONFIG_USB_SERIAL`, `CONFIG_USB_PRINTER` disabled in kernel | — | Use `FAT32`, `exFAT`, or `ext4` |

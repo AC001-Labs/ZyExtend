@@ -121,7 +121,7 @@ get_active_uplink() {
 }
 
 hash_pw_iterated() {
-    # $1=salt, $2=password -> 25-round iterated HMAC-SHA256
+    # Legacy fallback: $1=salt, $2=password -> 25-round iterated HMAC-SHA256
     h=$(printf '%s:%s' "$1" "$2" | /usr/sbin/openssl dgst -sha256 -hmac "$1" | awk '{print $NF}')
     i=1
     while [ "$i" -lt "$KDF_ROUNDS" ]; do
@@ -129,6 +129,42 @@ hash_pw_iterated() {
         i=$((i + 1))
     done
     printf '%s' "$h"
+}
+
+make_pw_pbkdf2() {
+    # $1=user, $2=password -> user:pbkdf2_p8:<key_sha256>:<base64_pkcs8_der>
+    # Uses OpenSSL 1.0.2n PKCS#8 PBKDF2-HMAC-SHA256 (RFC 2898, 2048 rounds, CSPRNG salt)
+    u="$1"; pw="$2"
+    tmpk="/tmp/.zy_mk_$$"
+    (umask 077; /usr/sbin/openssl ecparam -name prime256v1 -genkey -noout 2>/dev/null | /usr/sbin/openssl pkcs8 -topk8 -nocrypt -out "$tmpk" 2>/dev/null) || { rm -f "$tmpk"; return 1; }
+    kh=$(/usr/sbin/openssl dgst -sha256 "$tmpk" | awk '{print $NF}')
+    b64=$(printf '%s\n' "$pw" | /usr/sbin/openssl pkcs8 -topk8 -v2 aes-256-cbc -v2prf hmacWithSHA256 -in "$tmpk" -outform DER -passout stdin 2>/dev/null | /usr/sbin/openssl base64 -A)
+    rm -f "$tmpk"
+    [ -n "$kh" ] && [ -n "$b64" ] || return 1
+    printf '%s:pbkdf2_p8:%s:%s\n' "$u" "$kh" "$b64"
+}
+
+verify_user_pw() {
+    # $1=user, $2=candidate_password
+    u="$1"; pw="$2"
+    [ -f "$AUTH_FILE" ] || return 1
+    stored=$(awk -F: -v u="$u" '$1==u{print $2":"$3":"$4; exit}' "$AUTH_FILE" 2>/dev/null)
+    [ -n "$stored" ] || return 1
+    scheme=$(echo "$stored" | awk -F: '{print $1}')
+    f2=$(echo "$stored" | awk -F: '{print $2}')
+    f3=$(echo "$stored" | awk -F: '{print $3}')
+    if [ "$scheme" = "pbkdf2_p8" ] && [ -n "$f2" ] && [ -n "$f3" ]; then
+        tmpp="/tmp/.zy_vp_$$"
+        (umask 077; printf '%s\n' "$f3" | /usr/sbin/openssl base64 -d -A > "$tmpp" 2>/dev/null)
+        kh2=$(printf '%s\n' "$pw" | /usr/sbin/openssl pkcs8 -inform DER -in "$tmpp" -passin stdin 2>/dev/null | /usr/sbin/openssl dgst -sha256 | awk '{print $NF}')
+        rm -f "$tmpp"
+        [ -n "$kh2" ] && [ "$kh2" = "$f2" ] && return 0
+        return 1
+    elif [ "$scheme" = "hmac25" ] && [ -n "$f2" ] && [ -n "$f3" ]; then
+        [ "$(hash_pw_iterated "$f2" "$pw")" = "$f3" ] && return 0
+        return 1
+    fi
+    return 1
 }
 
 require_auth() {

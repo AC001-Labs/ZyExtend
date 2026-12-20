@@ -28,16 +28,10 @@ ip6tables -D FORWARD -i wlan0-vxd -j DROP 2>/dev/null || true
 ip6tables -I FORWARD 1 -i wlan0-vxd -m state --state RELATED,ESTABLISHED -j ACCEPT
 ip6tables -I FORWARD 2 -i wlan0-vxd -j DROP
 
-# Initialize auth.conf (25-round iterated HMAC-SHA256, chmod 600) if missing or legacy
-if [ ! -f "$APP_DIR/etc/auth.conf" ] || ! grep -q ':hmac25:' "$APP_DIR/etc/auth.conf" 2>/dev/null; then
-    salt=$(/usr/sbin/openssl rand -hex 16)
-    h=$(printf '%s:%s' "$salt" "admin" | /usr/sbin/openssl dgst -sha256 -hmac "$salt" | awk '{print $NF}')
-    i=1
-    while [ "$i" -lt 25 ]; do
-        h=$(printf '%s' "$h" | /usr/sbin/openssl dgst -sha256 -hmac "$salt" | awk '{print $NF}')
-        i=$((i + 1))
-    done
-    printf 'admin:hmac25:%s:%s\n' "$salt" "$h" > "$APP_DIR/etc/auth.conf"
+# Initialize auth.conf (OpenSSL PKCS#8 PBKDF2-HMAC-SHA256, chmod 600) if missing or unhashed
+if [ ! -f "$APP_DIR/etc/auth.conf" ] || ! grep -qE ':(pbkdf2_p8|hmac25):' "$APP_DIR/etc/auth.conf" 2>/dev/null; then
+    . "$APP_DIR/bin/lib_auth.sh"
+    make_pw_pbkdf2 "admin" "admin" > "$APP_DIR/etc/auth.conf"
     chmod 600 "$APP_DIR/etc/auth.conf"
     chown 65534:65534 "$APP_DIR/etc/auth.conf" 2>/dev/null || true
 fi

@@ -209,7 +209,7 @@ echo "ui_unlocked"
 
 
 def set_ui_password(ssh: SSHRunner, new_password: str) -> None:
-    """Update /var/app/zyextend/etc/auth.conf with salted 25-round HMAC-SHA256 via stdin."""
+    """Update /var/app/zyextend/etc/auth.conf with PBKDF2-HMAC-SHA256 (PKCS#8) via stdin."""
     if not (8 <= len(new_password) <= 64):
         raise ValueError("ZyExtend UI password must be 8-64 characters.")
     if "\n" in new_password or "\r" in new_password:
@@ -219,15 +219,12 @@ def set_ui_password(ssh: SSHRunner, new_password: str) -> None:
         "set -e; "
         "IFS= read -r pw; "
         "[ ${#pw} -ge 8 ] && [ ${#pw} -le 64 ] || exit 2; "
-        "salt=$(/usr/sbin/openssl rand -hex 16); "
-        "h=$(printf \"%s:%s\" \"$salt\" \"$pw\" | /usr/sbin/openssl dgst -sha256 -hmac \"$salt\" | awk \"{print \\$NF}\"); "
-        "i=1; while [ \"$i\" -lt 25 ]; do "
-        "h=$(printf \"%s\" \"$h\" | /usr/sbin/openssl dgst -sha256 -hmac \"$salt\" | awk \"{print \\$NF}\"); "
-        "i=$((i + 1)); done; "
+        ". /var/app/zyextend/bin/lib_auth.sh; "
         "mkdir -p /var/app/zyextend/etc; "
-        "printf \"admin:hmac25:%s:%s\\n\" \"$salt\" \"$h\" > /var/app/zyextend/etc/auth.conf; "
-        "chmod 600 /var/app/zyextend/etc/auth.conf; "
-        "chown 65534:65534 /var/app/zyextend/etc/auth.conf 2>/dev/null || true; "
+        "make_pw_pbkdf2 admin \"$pw\" > /var/app/zyextend/etc/auth.conf.tmp; "
+        "chmod 600 /var/app/zyextend/etc/auth.conf.tmp; "
+        "chown 65534:65534 /var/app/zyextend/etc/auth.conf.tmp 2>/dev/null || true; "
+        "mv -f /var/app/zyextend/etc/auth.conf.tmp /var/app/zyextend/etc/auth.conf; "
         "echo auth_updated"
         "'"
     )
@@ -252,7 +249,7 @@ def deploy_zyextend(
     print("[3/6] Verifying /var/app/zyextend directory layout...")
 
     if ui_password:
-        print("[4/6] Configuring salted 25-round HMAC-SHA256 dashboard password...")
+        print("[4/6] Configuring PBKDF2-HMAC-SHA256 dashboard password...")
         set_ui_password(ssh, ui_password)
     else:
         print("[4/6] Keeping existing auth.conf (or default initialization if new install)...")

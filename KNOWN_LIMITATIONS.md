@@ -1,11 +1,12 @@
 # Known Limitations
 
 1. **Zyxel `mini_httpd 1.27` Behavior**:
-   - Runs as `Uid: 0` even when `user=zyextend` is set in `httpd.conf` (strict CGI input allowlisting and zero `eval` compensate).
+   - Runs as `Uid: 0` even when `user=zyextend` is set in `httpd.conf` (strict CGI input allowlisting and parameterized `zyextend_ctl.sh` dispatch compensate).
    - Segfaults on `GET /` when `index.html` exists in `/var/app/zyextend/www/`, so the SPA is served as `www/app.html` with `www/cgi-bin/indexmain.cgi` redirecting `/` (`302 /app.html`).
    - Blocks separate `.css`/`.js` files under `/var/app/` with `403`, so ZyExtend CSS and JS are bundled inside `www/app.html`.
    - Strips `Set-Cookie:` from CGI responses and omits `HTTP_ORIGIN`, so `ZYEXTEND_SID` cookies are set client-side (`Secure; SameSite=Lax`) and `HTTP_HOST` + `HTTP_REFERER` + body CSRF tokens are enforced.
-2. **BusyBox `udhcpc` Crash**: BusyBox `v1.26.2` `udhcpc` segfaults (`SIGSEGV` in `libc-2.23.so`) on virtual repeater interfaces (`wlan0-vxd` / `wlan1-vxd`); ZyExtend attempts DHCP via `udhcpc.sh` when selected and automatically falls back to configured static upstream addressing (`192.168.1.250/24` -> gateway `192.168.1.1`) when `udhcpc` fails.
-3. **USB Filesystems & Power**: Compatible USB 2.0 drives (e.g., `SanDisk Cruzer Blade` `FAT32`) enumerate and mount cleanly, while NTFS/USB-Serial/USB-Printer lack kernel modules (`CONFIG_NTFS_FS`, `CONFIG_USB_SERIAL`, `CONFIG_USB_PRINTER` disabled) and high-draw USB 3.0 drives may need external power.
-4. **Protected Bootloader (`mtd0`)**: Kernel/driver blocks reads on `mtd0` (`uboot`, 768 KiB) from Linux userspace.
-5. **24-Hour Soak Test Pending**: Validated on `v1.6.0` after clean-stock provisioning and reboot/security suites; a continuous 24-hour multi-client soak test is recommended before declaring long-term unmanned uptime.
+2. **Legacy Zyxel UI Login Isolation**: Legacy Zyxel UI (`https://<lan_ip>:8444/`) retains its own independent stock authentication (`admin/admin` by default unless changed inside Legacy UI -> System) rather than bypassing vendor auth via SSO.
+3. **PBKDF2 Iteration Ceiling in Stock OpenSSL `1.0.2n`**: Uses OpenSSL `1.0.2n` PKCS#8 `PBKDF2-HMAC-SHA256` (`2,048` iterations fixed in OpenSSL `1.0.2n` C code, mitigated against online brute force by 5-attempt / 300s IP + user rate limiting). Higher counts (`100,000+`) would require adding a custom cross-compiled MIPS32 binary.
+4. **USB Filesystems & Power**: Compatible USB 2.0 drives (e.g., `SanDisk Cruzer Blade` `FAT32`) enumerate and mount cleanly, while NTFS/USB-Serial/USB-Printer lack kernel modules (`CONFIG_NTFS_FS`, `CONFIG_USB_SERIAL`, `CONFIG_USB_PRINTER` disabled) and high-draw USB 3.0 drives may need external power.
+5. **Protected Bootloader (`mtd0`)**: Kernel/driver blocks reads on `mtd0` (`uboot`, 768 KiB) from Linux userspace.
+6. **Extended 24-Hour Soak Pending**: Verified across cold reboot, band switching, bad-config rollback, uninstall/reinstall cycles, and all 4 automated test suites on `v1.7.0`; a 24-hour multi-client soak test has not yet been completed.

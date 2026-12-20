@@ -44,7 +44,7 @@ When you run `python setup_zyextend.py`, the wizard asks the following configura
 
 ### C. New ZyExtend Web Password (Security Mandatory)
 - Stock firmware sets `admin/admin`, which is insecure once ZyExtend runs on port `443`.
-- You set a **new dashboard password** (8–64 characters). ZyExtend hashes it on the router with salted 25-round `HMAC-SHA256` (`/var/app/zyextend/etc/auth.conf`) and never stores plaintext passwords.
+- You set a **new dashboard password** (8–64 characters). ZyExtend encrypts a CSPRNG key using OpenSSL's standard RFC 2898 `PBKDF2-HMAC-SHA256` (`pkcs8`) inside `/var/app/zyextend/etc/auth.conf` (`chmod 600`) and never stores plaintext passwords.
 - *(Note: The stock Legacy UI / SSH password remains your router account password unless changed separately in Legacy UI -> System.)*
 
 ### D. Web Interface Mode

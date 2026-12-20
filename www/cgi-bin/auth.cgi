@@ -74,16 +74,11 @@ if [ "$action" = "passwd" ]; then
     new_pw=$(echo "$body" | tr '&' '\n' | awk -F= '$1=="new_password"{print $2; exit}' | urldecode)
     [ -n "$cur_pw" ] && [ ${#new_pw} -ge 8 ] && [ ${#new_pw} -le 64 ] || bad_400 "invalid_password_length"
 
-    stored=$(awk -F: -v u="$AUTH_USER" '$1==u{print $2":"$3":"$4; exit}' "$AUTH_FILE" 2>/dev/null)
-    scheme=$(echo "$stored" | awk -F: '{print $1}')
-    salt=$(echo "$stored" | awk -F: '{print $2}')
-    expected=$(echo "$stored" | awk -F: '{print $3}')
-    [ "$scheme" = "hmac25" ] && [ "$(hash_pw_iterated "$salt" "$cur_pw")" = "$expected" ] || deny_401
+    verify_user_pw "$AUTH_USER" "$cur_pw" || deny_401
 
-    new_salt=$(/usr/sbin/openssl rand -hex 16)
-    new_hash=$(hash_pw_iterated "$new_salt" "$new_pw")
-    awk -F: -v u="$AUTH_USER" -v s="$new_salt" -v h="$new_hash" '
-        $1==u { printf "%s:hmac25:%s:%s\n", u, s, h; next }
+    new_line=$(make_pw_pbkdf2 "$AUTH_USER" "$new_pw") || bad_400 "kdf_failed"
+    awk -F: -v u="$AUTH_USER" -v nl="$new_line" '
+        $1==u { print nl; next }
         { print }
     ' "$AUTH_FILE" > "${AUTH_FILE}.tmp"
     chmod 600 "${AUTH_FILE}.tmp"
@@ -113,12 +108,7 @@ if [ "$action" = "login" ]; then
     check_rl_bucket "ip_$ip" "$now"
     check_rl_bucket "user_$user" "$now"
 
-    stored=$(awk -F: -v u="$user" '$1==u{print $2":"$3":"$4; exit}' "$AUTH_FILE" 2>/dev/null)
-    scheme=$(echo "$stored" | awk -F: '{print $1}')
-    salt=$(echo "$stored" | awk -F: '{print $2}')
-    expected=$(echo "$stored" | awk -F: '{print $3}')
-
-    if [ "$scheme" = "hmac25" ] && [ -n "$salt" ] && [ "$(hash_pw_iterated "$salt" "$pass")" = "$expected" ]; then
+    if verify_user_pw "$user" "$pass"; then
         rm -f "$RL_DIR/ip_$ip" "$RL_DIR/user_$user"
         sid=$(/usr/sbin/openssl rand -hex 32)
         csrf=$(/usr/sbin/openssl rand -hex 16)

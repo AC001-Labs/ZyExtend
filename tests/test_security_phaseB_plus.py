@@ -51,20 +51,20 @@ st, _ = req("/cgi-bin/auth.cgi", data=b"action=login&" + b"a" * 20000)
 assert st in (400, 413), f"Expected 400/413 on >16KiB body, got {st}"
 print("PASS: Oversized payload rejected -> 413")
 
-# 4. Login (25-round HMAC-SHA256)
+# 4. Login (OpenSSL PBKDF2-HMAC-SHA256)
 creds = urllib.parse.urlencode({"action": "login", "username": USER, "password": PASS}).encode()
 st, body = req("/cgi-bin/auth.cgi", data=creds)
 assert st == 200, f"Login failed: {st} {body}"
 d = json.loads(body)
 sid, csrf = d["sid"], d["csrf"]
 auth_h = {"Cookie": f"ZYEXTEND_SID={sid}"}
-print("PASS: Login with 25-round iterated HMAC-SHA256 -> 200")
+print("PASS: Login with OpenSSL PBKDF2-HMAC-SHA256 -> 200")
 
 # 5. Credential leakage check
 for ep in ["/cgi-bin/status.cgi", "/cgi-bin/logs.cgi"]:
     st, b = req(ep, headers=auth_h)
     assert st == 200
-    assert "hmac25" not in b and "PSK=" not in b and PASS not in b, f"Credential leak in {ep}"
+    assert "hmac25" not in b and "pbkdf2_p8" not in b and "PSK=" not in b and PASS not in b, f"Credential leak in {ep}"
 print("PASS: No credential leakage in status/logs")
 
 # 6. Password change + session rotation + replay check on old sid

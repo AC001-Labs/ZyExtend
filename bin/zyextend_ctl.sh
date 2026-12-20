@@ -45,6 +45,8 @@ case "$cmd" in
         ;;
     vxd_disconnect)
         uif=$(get_active_uplink)
+        [ -f /tmp/zyextend_udhcpc.pid ] && kill "$(cat /tmp/zyextend_udhcpc.pid)" 2>/dev/null || true
+        rm -f /tmp/zyextend_udhcpc.pid
         ifconfig "$uif" down 2>/dev/null || true
         while route del default gw 0.0.0.0 2>/dev/null; do :; done
         rm -f /tmp/zyextend_inet_state
@@ -122,15 +124,29 @@ EOF
             fi
         fi
 
-        # Attempt dynamic DHCP if requested, with static IP fallback
+        # Attempt dynamic DHCP if requested (-p pidfile avoids Zyxel BusyBox NULL deref; -b keeps lease renewal daemon)
+        [ -f /tmp/zyextend_udhcpc.pid ] && kill "$(cat /tmp/zyextend_udhcpc.pid)" 2>/dev/null || true
+        rm -f /tmp/zyextend_udhcpc.pid
         dhcp_ok=0
         if [ "$dmode" = "dhcp" ] && [ -x /var/app/zyextend/bin/udhcpc.sh ]; then
-            if /bin/udhcpc -i "$uif" -n -q -t 3 -T 2 -s /var/app/zyextend/bin/udhcpc.sh >/dev/null 2>&1; then
+            /bin/udhcpc -i "$uif" -p /tmp/zyextend_udhcpc.pid -b -t 3 -T 2 -s /var/app/zyextend/bin/udhcpc.sh >/tmp/zyextend_udhcpc.log 2>&1 || true
+            w=0
+            while [ "$w" -lt 8 ]; do
+                sleep 1
                 cur_ip=$(ifconfig "$uif" 2>/dev/null | awk '/inet addr:/{split($2,a,":"); print a[2]}')
-                [ -n "$cur_ip" ] && dhcp_ok=1
-            fi
+                if [ -n "$cur_ip" ]; then
+                    cur_gw=$(route -n 2>/dev/null | awk -v i="$uif" '$1=="0.0.0.0" && $8==i{print $2; exit}')
+                    [ -n "$cur_gw" ] && gw="$cur_gw"
+                    ip="$cur_ip"
+                    dhcp_ok=1
+                    break
+                fi
+                w=$((w + 1))
+            done
         fi
         if [ "$dhcp_ok" -ne 1 ]; then
+            [ -f /tmp/zyextend_udhcpc.pid ] && kill "$(cat /tmp/zyextend_udhcpc.pid)" 2>/dev/null || true
+            rm -f /tmp/zyextend_udhcpc.pid
             ifconfig "$uif" "$ip" netmask 255.255.255.0 up
             while route del default gw 0.0.0.0 2>/dev/null; do :; done
             route add default gw "$gw" dev "$uif" 2>/dev/null || true
@@ -200,10 +216,10 @@ EOF
         echo "$name" | grep -Eq '^[a-zA-Z0-9_-]{1,24}$' || exit 2
         line=$(awk -F'|' -v n="$name" '$1==n{print; exit}' "$PROF_FILE" 2>/dev/null)
         [ -n "$line" ] || exit 2
-        IFS='|' read -r _ band ssid ch psk dmode ip gw <<EOF
+        IFS='|' read -r _ band ssid ch psk dmode ip gw _prio _ac _bssid _sec _rest <<EOF
 $line
 EOF
-        exec "$0" vxd_set "$band" "$ssid" "$ch" "$psk" "$dmode" "$ip" "$gw"
+        exec "$0" vxd_set "$band" "$ssid" "$ch" "$psk" "$dmode" "$ip" "$gw" "$_bssid"
         ;;
     failover_set)
         en="$1"; [ "$en" = "1" ] || [ "$en" = "0" ] || exit 2

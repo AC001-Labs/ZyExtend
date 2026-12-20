@@ -1,12 +1,19 @@
-# Test Report — ZyExtend (`v1.6.0`)
+# Test Report — ZyExtend (`v1.7.0`)
 
-Verified physically on the Zyxel PMG5617-R20B (`V100ACCU0b9_RC`) after factory reset via `setup_zyextend.py`:
+Verified physically on the Zyxel PMG5617-R20B (`V100ACCU0b9_RC`):
 
-- **One-Shot Provisioning (`setup_zyextend.py`)**:
-  - Dual `192.168.1.1` adapter safety: verified Ethernet ARP MAC over Windows `IP_UNICAST_IF` (`arp -a -N`) and logged into stock router without touching Wi-Fi `192.168.1.1`.
-  - Automated stock `.cfg`/`.xml` backup, XML unlock (`UserLevel=0`, LAN SSH, `192.168.10.1/24` + DHCP `.100–.200`), Windows DHCP renewal, `tar` upload of 25 files, primary `443`/`8444` migration, 5 GHz repeater uplink (`0%` loss `ping 1.1.1.1`, `13.79 ms` avg), and `repeater` LED preset.
-- **`tests/test_phaseB.py` (9 / 9 PASSED)**: `GET /` `200`, unauth `401`, `hmac25` login `200`, authenticated JSON endpoints, CSRF `403`, command injection `400`, `diag.cgi` ping `200`, logout `401`, rate limit `429`.
-- **`tests/test_phaseD.py` (PASSED)**: `network.cgi` LAN/DHCP/routes, invalid DNS `400` + valid DNS `200`, `wireless.cgi` AP/radio state, AP injection `400`, non-disruptive `scan.cgi` (6 networks returned, uplink active).
-- **`tests/test_phaseEFG.py` (PASSED)**: `firewall.cgi` (`ip_forward: 1`, `hw_shortcut_flows: 32768`), `ZYEXTEND_PFWD` port forward add/verify/clear, `services.cgi`, `tc` HTB+SFQ QoS set/verify/clear.
-- **`tests/test_security_phaseB_plus.py` (PASSED)**: Auth bypass & path traversal blocked (`401`/`403`/`404`), bad `Referer`/`Host` `403`, `>16 KiB` payload `413`, no credential leak in `status`/`logs`, password rotation + session replay block + `revoke_all`.
-- **Resource Footprint**: `mini_httpd` `VmRSS: 2,704 kB` (`~2.6 MiB`), `VmSize: 7,152 kB`, `/var/app` `448 KiB` (`1%`), `0%` idle CPU.
+- **Clean Stock -> Unlocked Provisioning (`setup_zyextend.py`)**:
+  - Verified Ethernet ARP MAC isolation (matching target router MAC via Windows `IP_UNICAST_IF`) while PC Wi-Fi remained connected to another `192.168.1.1` router.
+  - Automated stock `.cfg`/`.xml` backup, XML unlock (`UserLevel=0`, LAN SSH, `192.168.10.1/24` + DHCP `.100–.200`), Windows DHCP renewal, `tar` upload of 25 files, PBKDF2 password configuration, and `443`/`8444` migration.
+- **Dynamic Uplink DHCP Fix (`wlan0-vxd` & `wlan1-vxd`)**:
+  - Verified `/bin/udhcpc -p /tmp/zyextend_udhcpc.pid -b` eliminates Zyxel's BusyBox `SIGSEGV` (`RC=139`), obtains DHCP lease (`192.168.1.28`), keeps renewal daemon running (`232–240 kB`), and routes `ping 1.1.1.1` (`0%` loss) on both **5 GHz** (`wlan0-vxd`, `14–16 ms` avg) and **2.4 GHz** (`wlan1-vxd`, Ch `11`, `23 ms` avg).
+- **Automatic Rollback & Untrusted Uplink Isolation**:
+  - Bad passphrase test on `vxd_set` returned `vxd_rolled_back` (`RC=1`), preserving working uplink (`ping 1.1.1.1` `0%` loss).
+  - External TCP probes from upstream `192.168.1.3` to DHCP uplink IP `192.168.1.28` confirmed ports `22`, `53`, `80`, `443`, and `8444` all blocked on both 5 GHz and 2.4 GHz.
+- **Cold Reboot & Clean Uninstall / Reinstall Cycles**:
+  - Cold `reboot` test verified automatic restoration of `443` ZyExtend, `8444` Legacy UI, `PBKDF2` auth, `repeater` LEDs, and `wlan0-vxd` DHCP internet connectivity (`0%` loss `14.20 ms` avg) with no manual intervention.
+  - `uninstall.sh` verified clean removal (`/var/app/zyextend` & boot hook removed, `:8444` closed, stock Zyxel HTTP/HTTPS `80`/`443` restored), followed by successful clean re-installation.
+- **Automated Test Suites (`4/4` PASSED on `PBKDF2-HMAC-SHA256`)**:
+  - [tests/test_phaseB.py](tests/test_phaseB.py) (`9/9` checks), [tests/test_phaseD.py](tests/test_phaseD.py), [tests/test_phaseEFG.py](tests/test_phaseEFG.py), and [tests/test_security_phaseB_plus.py](tests/test_security_phaseB_plus.py).
+- **Resource Footprint & HW NAT Benchmark**:
+  - `mini_httpd` `VmRSS: 2,632 kB`, `/var/app` `372 KiB` (`1%`), HW NAT ON `15.62 Mbps` vs OFF `17.85 Mbps` (5 GHz uplink bottlenecked).
