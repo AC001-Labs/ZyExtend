@@ -1,0 +1,20 @@
+# Secrets, router backups, and local configs
+.env
+*.cfg
+*.xml
+*.pem
+*.key
+*.crt
+auth.conf
+profiles.conf
+backup-*/
+backups/
+
+# Python & OS artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+.DS_Store
+Thumbs.db
+*.tmp
+*.log

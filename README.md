@@ -1,0 +1,83 @@
+# ZyExtend — Extended Router Manager for Zyxel PMG5617-R20B
+
+**ZyExtend** (by [AC001 Labs](https://github.com/AC001-Labs/) / [AbhiCrackerOfficial](https://github.com/AbhiCrackerOfficial)) is a lightweight, security-hardened management extension for the Airtel-branded **Zyxel PMG5617-R20B** (`V100ACCU0b9_RC`, Realtek `RTL9607C`, Linux `4.4.140`).
+
+Rather than replacing stock firmware or modifying raw NAND partitions, ZyExtend unlocks restricted vendor capabilities, runs in persistent `/var/app/zyextend/`, and becomes your primary HTTPS router dashboard on port `443` while preserving the **Legacy Zyxel Dashboard** on `https://<lan-ip>:8444`.
+
+> [!IMPORTANT]
+> **Using Ethernet alongside an existing `192.168.1.1` Wi-Fi router?**
+> Both routers default to `192.168.1.1`. Keep your Zyxel connected over Ethernet and use the built-in `--source-ip` Ethernet adapter binding in `setup_zyextend.py` (or `eth_bind`) so requests never hit your active Wi-Fi router. Changing the Zyxel LAN IP (e.g., `192.168.10.1`) during setup eliminates the conflict permanently.
+
+---
+
+## Key Capabilities
+
+- **One-Shot Automated Setup (`setup_zyextend.py`)**: Backs up stock encrypted + decrypted `.cfg`/`.xml`, enables LAN-only root SSH, unlocks restricted Zyxel web settings (`X_5067F0_DebugVersionFlag=1`), optionally renumbers LAN subnet (`192.168.10.1` etc.), deploys ZyExtend, enforces a custom dashboard password, configures a wireless repeater, and sets port `443`/`8444`.
+- **Dual-Band Wireless Repeater (`5 GHz` & `2.4 GHz`)**: Connects via `wlan0-vxd` (`5 GHz`) or `wlan1-vxd` (`2.4 GHz`) to an upstream hotspot/router, broadcasts downstream 2.4 GHz + 5 GHz SSIDs + Guest isolated VAP (`wlan1-vap1`), synchronizes same-radio AP/STA channels, supports DHCP + static IP fallback, saved Wi-Fi profiles, and anti-flapping automatic band failover.
+- **Security Hardened**:
+  - Salted 25-round iterated `HMAC-SHA256` authentication (`hmac25`) — no default `admin/admin` left in production.
+  - 256-bit random session cookies (`HttpOnly; Secure; SameSite=Lax`), CSRF validation, Referer/Host checks, and login rate limiting.
+  - LAN-only access (`iptables`/`ip6tables` drop rules on uplink interface), `nobody` worker privilege separation + minimal root helper.
+  - Healthcheck & watchdog (`zyextend_watchdog.sh`) with automatic fallback to stock web UI if health checks fail.
+- **Full Hardware Features**:
+  - Firewall rules, NAT masquerading, Port Forwarding (`ZYEXTEND_PFWD`).
+  - `tc` HTB + SFQ Bandwidth/QoS shaping, hardware NAT inspection (`pf_rt_fc`).
+  - `dnsmasq --addn-hosts` DNS AdBlock, custom upstream DNS, local DNS overrides.
+  - USB Mass Storage inspection (`FAT32`/`exFAT`/`ext4`), read-only first mounting, safe eject, authenticated `vsftpd` FTP/FTPS file sharing.
+  - Per-LED hardware behavior control (`Power`, `PON`, `LOS`, `Internet`, `WiFi 2.4G`, `5G`, `WPS`) and presets (`Default`, `Stealth Night`, `Night Dim`).
+  - Non-executable JSON config export/import (`zyextend-config-v2`) & diagnostic tools (`ping`, `traceroute`, `nslookup`, `dmesg`).
+
+---
+
+## Quick Start
+
+### Prerequisites (Windows / Linux / macOS)
+
+- **Python 3.8+**
+- **OpenSSH (`ssh`)** with RSA host key support (`-o HostKeyAlgorithms=+ssh-rsa`)
+- **OpenSSL CLI (`openssl`)** — automatically detected from `PATH`, `C:\Program Files\Git\usr\bin\openssl.exe`, or `C:\Program Files\OpenSSL-Win64\bin\openssl.exe`
+- **Ethernet cable** from your PC to a LAN port (`LAN1`–`LAN4`) of a **stock Zyxel PMG5617-R20B** (`192.168.1.1`)
+
+### Run One-Shot Setup
+
+```bash
+git clone https://github.com/AC001-Labs/ZyExtend.git
+cd ZyExtend
+python setup_zyextend.py
+```
+
+The interactive wizard walks you through every setting safely:
+1. Checks `ssh` and `openssl` availability.
+2. Lets you bind explicitly to your **Ethernet adapter IP** and verify target MAC (`arp`) so your primary Wi-Fi router is never touched.
+3. Logs into stock UI, saves a timestamped encrypted & decrypted backup in `./backups/`, and verifies model/firmware.
+4. Lets you pick your new **LAN Gateway IP** (recommended: `192.168.10.1` to avoid `192.168.1.1` conflicts) + DHCP range.
+5. Unlocks SSH + full Zyxel settings (`DebugVersionFlag=1`) persistently via `/var/config/run_test.sh`.
+6. Sets your new **ZyExtend Web Dashboard password** (min 8 characters).
+7. Optionally scans and connects to your upstream Wi-Fi network (`5 GHz` or `2.4 GHz`) as a routed repeater.
+8. Lets you pick an LED preset (`repeater`, `stealth`, `power_only`, `keep`) and choose **Primary HTTPS Mode** (`https://<ip>/` + Legacy UI on `:8444`) or **Side-by-Side** (`:8443`).
+
+For full prompt-by-prompt details, see **[INSTALL_GUIDE.md](INSTALL_GUIDE.md)**.
+
+---
+
+## Documentation
+
+| Guide | Contents |
+|---|---|
+| [INSTALL_GUIDE.md](INSTALL_GUIDE.md) | Complete step-by-step setup wizard walkthrough, dual-router precaution, and post-reset behavior |
+| [FEATURES_GUIDE.md](FEATURES_GUIDE.md) | Where every feature lives in the UI & how to use repeater failover, LEDs, USB, AdBlock, etc. |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Boot sequence, CGI backend, bind-mounts, firewall & watchdog design |
+| [SECURITY.md](SECURITY.md) | Threat model, KDF/session hardening, privilege separation, and `mini_httpd` audit |
+| [RECOVERY.md](RECOVERY.md) | Rollback, clean uninstall, factory reset recovery, and emergency SSH access |
+| [FEATURE_MATRIX.md](FEATURE_MATRIX.md) | Verified vs unsupported hardware/kernel capabilities |
+| [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) | Current hardware/driver constraints |
+
+---
+
+## Credits & Safety Notice
+
+- Stock `.cfg` decryption & SSH unlock mechanism builds upon research from [sanidhyy/unlock-airtel-router](https://github.com/sanidhyy/unlock-airtel-router).
+- Never flashes raw firmware, modifies `mtd0` bootloader, or alters GPON serial/PLOAM/calibration partitions.
+- All user backups (`backups/`), passwords, and certificates are gitignored and stay strictly local.
+
+Licensed under the [MIT License](LICENSE).

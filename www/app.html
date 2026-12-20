@@ -1,0 +1,1276 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>ZyExtend — AC001 Labs</title>
+  <style>
+:root {
+  --bg: #0B0D10; --sidebar: #101317; --surface: #15191E; --border: #292E35;
+  --text: #E9ECF0; --muted: #9098A3; --accent: #5294FF; --ok: #32C48D;
+  --warn: #E5B45B; --err: #E56B6F; --code-bg: #0E1115;
+}
+html[data-theme="light"] {
+  --bg: #F4F6F8; --sidebar: #EBEEF2; --surface: #FFFFFF; --border: #D0D7DE;
+  --text: #1A1F24; --muted: #57606A; --accent: #2563EB; --ok: #16A34A;
+  --warn: #CA8A04; --err: #DC2626; --code-bg: #F6F8FA;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 13px; line-height: 1.45; overflow-x: hidden;
+}
+code, pre, .mono {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+.num { font-variant-numeric: tabular-nums; }
+.hidden { display: none !important; }
+
+/* Login */
+.login-shell { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+.login-card { width: 100%; max-width: 360px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 24px; }
+.login-title { font-size: 16px; font-weight: 600; margin: 0 0 4px 0; }
+.login-sub { font-size: 12px; color: var(--muted); margin: 0 0 18px 0; }
+
+/* App Shell */
+.shell { display: flex; min-height: 100vh; }
+.sidebar {
+  width: 220px; flex-shrink: 0; background: var(--sidebar);
+  border-right: 1px solid var(--border); display: flex; flex-direction: column;
+}
+.sidebar.collapsed { width: 56px; }
+.sidebar.collapsed .sb-head > div, .sidebar.collapsed .sb-mark, .sidebar.collapsed .sb-name, .sidebar.collapsed .nav-lbl, .sidebar.collapsed .sb-foot { display: none; }
+.sidebar.collapsed .sb-head { justify-content: center; padding: 0; gap: 0; }
+.sidebar.collapsed .nav-item { justify-content: center; padding: 9px; position: relative; }
+.sidebar.collapsed .nav-item:hover::after {
+  content: attr(data-tip); position: absolute; left: 60px; top: 50%; transform: translateY(-50%);
+  background: var(--surface); color: var(--text); border: 1px solid var(--border);
+  padding: 4px 8px; border-radius: 4px; font-size: 12px; white-space: nowrap; z-index: 50;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.3); pointer-events: none;
+}
+.sb-backdrop { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.45); z-index: 35; }
+.sb-backdrop.open { display: block; }
+.sb-head {
+  height: 52px; padding: 0 12px; display: flex; align-items: center; gap: 8px;
+  border-bottom: 1px solid var(--border);
+}
+.sb-mark {
+  background: var(--accent); color: #fff; font-weight: 700; font-size: 11px;
+  padding: 3px 6px; border-radius: 4px; letter-spacing: 0.4px; flex-shrink: 0;
+}
+.sb-name { font-weight: 600; font-size: 13px; white-space: nowrap; }
+.sb-nav { padding: 10px 8px; display: flex; flex-direction: column; gap: 2px; flex: 1; }
+.nav-item {
+  display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
+  background: transparent; border: 1px solid transparent; border-radius: 4px;
+  color: var(--muted); padding: 7px 10px; cursor: pointer; font-size: 13px; font-weight: 500;
+}
+.nav-item:hover { color: var(--text); background: var(--surface); }
+.nav-item.active { color: var(--text); background: var(--surface); border-color: var(--border); }
+.nav-item svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.8; flex-shrink: 0; }
+.sb-foot { padding: 12px 16px; border-top: 1px solid var(--border); font-size: 11px; color: var(--muted); }
+
+.main-col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.topbar {
+  height: 52px; padding: 0 20px; background: var(--surface); border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+.tb-left, .tb-right { display: flex; align-items: center; gap: 8px; }
+.page-title { font-size: 14px; font-weight: 600; margin: 0; white-space: nowrap; }
+
+.content { padding: 18px 20px; max-width: 1360px; width: 100%; display: flex; flex-direction: column; gap: 16px; }
+.page { min-width: 0; }
+
+/* Controls & Panels */
+.btn {
+  background: var(--code-bg); color: var(--text); border: 1px solid var(--border);
+  border-radius: 4px; padding: 5px 10px; cursor: pointer; font-size: 12px;
+  text-decoration: none; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+}
+.menu-btn { display: none; }
+.btn:hover { border-color: var(--accent); }
+.btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.pill {
+  display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px;
+  border-radius: 4px; font-size: 11px; font-weight: 600; border: 1px solid var(--border); white-space: nowrap;
+}
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--warn); }
+.pill-ok .dot { background: var(--ok); }
+.pill-err .dot { background: var(--err); }
+
+.strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.metric { background: var(--surface); border: 1px solid var(--border); border-radius: 4px; padding: 12px 14px; min-width: 0; }
+.metric-lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
+.metric-val { font-size: 18px; font-weight: 600; margin-top: 4px; font-variant-numeric: tabular-nums; }
+.metric-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.panel { background: var(--surface); border: 1px solid var(--border); border-radius: 4px; padding: 14px 16px; min-width: 0; }
+.panel-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; }
+.panel-title { margin: 0; font-size: 13px; font-weight: 600; }
+
+.kv { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; }
+.kv dt { color: var(--muted); font-size: 12px; }
+.kv dd { margin: 0; text-align: right; font-family: "JetBrains Mono", Consolas, monospace; font-size: 12px; font-variant-numeric: tabular-nums; }
+
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 12px; }
+th, td { padding: 7px 10px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+th { color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.3px; }
+td { font-family: "JetBrains Mono", Consolas, monospace; font-variant-numeric: tabular-nums; }
+
+.form-row { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+.form-inline { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+label { font-size: 12px; color: var(--muted); }
+input, select {
+  background: var(--code-bg); color: var(--text); border: 1px solid var(--border);
+  border-radius: 4px; padding: 6px 9px; font-size: 12px; min-height: 32px;
+}
+input:focus, select:focus { outline: 1px solid var(--accent); border-color: var(--accent); }
+
+.log-box {
+  margin: 0; padding: 10px 12px; background: var(--code-bg); border: 1px solid var(--border);
+  border-radius: 4px; max-height: 280px; overflow: auto; font-size: 12px;
+  white-space: pre-wrap; word-break: break-word;
+}
+.alert { padding: 9px 12px; border-radius: 4px; border: 1px solid var(--err); background: rgba(229, 107, 111, 0.1); color: var(--err); font-size: 12px; }
+.alert-warn { border-color: var(--warn); background: rgba(229, 180, 91, 0.1); color: var(--warn); }
+.bar-track { height: 3px; background: var(--border); border-radius: 2px; margin-top: 8px; overflow: hidden; }
+.bar-fill { height: 100%; background: var(--accent); width: 0%; transition: width 0.2s ease; }
+.toast-stack { position: fixed; right: 16px; bottom: 16px; z-index: 60; display: flex; flex-direction: column; gap: 8px; max-width: 320px; pointer-events: none; }
+.toast { background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--ok); border-radius: 4px; padding: 9px 12px; font-size: 12px; color: var(--text); box-shadow: 0 4px 12px rgba(0,0,0,0.25); }
+.toast.err { border-left-color: var(--err); }
+
+canvas { width: 100%; height: 240px; display: block; background: var(--code-bg); border: 1px solid var(--border); border-radius: 4px; }
+.topo-svg { width: 100%; height: auto; display: block; background: var(--code-bg); border: 1px solid var(--border); border-radius: 4px; }
+.topo-box { fill: var(--surface); stroke: var(--border); }
+.topo-box-accent { fill: var(--surface); stroke: var(--accent); }
+.topo-lbl { fill: var(--muted); }
+.topo-val { fill: var(--text); }
+.topo-line { stroke: var(--border); stroke-width: 1.5; }
+details.adv { margin-top: 12px; border-top: 1px solid var(--border); padding-top: 8px; }
+details.adv summary { cursor: pointer; font-size: 12px; color: var(--muted); font-weight: 600; }
+
+@media (max-width: 1023px) {
+  .sidebar { position: fixed; left: -230px; top: 0; bottom: 0; z-index: 40; transition: left 0.15s ease; }
+  .sidebar.open { left: 0; }
+  .menu-btn { display: inline-flex; }
+  .strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grid-2 { grid-template-columns: 1fr; }
+}
+@media (max-width: 768px) {
+  .topbar { height: auto; min-height: 48px; padding: 8px 12px; flex-wrap: wrap; gap: 8px; }
+  .tb-right { flex-wrap: wrap; gap: 6px; width: 100%; }
+}
+@media (max-width: 520px) {
+  .strip { grid-template-columns: 1fr; }
+  .content { padding: 12px; }
+  .topbar { padding: 8px 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}
+  </style>
+</head>
+<body>
+  <div id="login-view" class="login-shell hidden">
+    <div class="login-card">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px">
+        <span class="sb-mark">ZYX</span>
+        <span style="font-weight:600">AC001 Labs</span>
+      </div>
+      <h1 class="login-title">ZyExtend</h1>
+      <p class="login-sub">Zyxel PMG5617-R20B &middot; Authenticated HTTPS Access</p>
+      <div id="login-err" class="alert hidden" style="margin-bottom:12px"></div>
+      <form id="login-form">
+        <div class="form-row"><label for="u">Username</label><input id="u" value="admin" autocomplete="username" required></div>
+        <div class="form-row"><label for="p">Password</label><input id="p" type="password" autocomplete="current-password" required></div>
+        <button class="btn btn-primary" type="submit" style="width:100%;justify-content:center;padding:8px">Sign In</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="sb-backdrop" class="sb-backdrop"></div>
+  <div id="app-shell" class="shell hidden">
+    <aside id="sidebar" class="sidebar">
+      <div class="sb-head" style="justify-content:space-between">
+        <div style="display:flex;align-items:center;gap:8px"><span class="sb-mark">ZYX</span><span class="sb-name">ZyExtend</span></div>
+        <button id="rail-btn" class="btn" type="button" title="Toggle Sidebar" style="padding:2px 6px">&#9776;</button>
+      </div>
+      <nav class="sb-nav">
+        <button class="nav-item active" data-page="overview" data-tip="Overview" title="Overview" type="button"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg><span class="nav-lbl">Overview</span></button>
+        <button class="nav-item" data-page="network" data-tip="Network & AdBlock" title="Network & AdBlock" type="button"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span class="nav-lbl">Network</span></button>
+        <button class="nav-item" data-page="wireless" data-tip="Wireless & Guest" title="Wireless & Guest" type="button"><svg viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M12 19.5h.01"/></svg><span class="nav-lbl">Wireless</span></button>
+        <button class="nav-item" data-page="firewall" data-tip="Firewall & Port Forwarding" title="Firewall & Port Forwarding" type="button"><svg viewBox="0 0 24 24"><path d="M12 3l7 4v5c0 5-3.5 8-7 9-3.5-1-7-4-7-9V7l7-4z"/></svg><span class="nav-lbl">Firewall</span></button>
+        <button class="nav-item" data-page="qos" data-tip="Bandwidth & QoS" title="Bandwidth & QoS" type="button"><svg viewBox="0 0 24 24"><path d="M4 18V6M10 18V10M16 18V4M22 18v-6"/></svg><span class="nav-lbl">Bandwidth &amp; QoS</span></button>
+        <button class="nav-item" data-page="devices" data-tip="Connected Devices" title="Connected Devices" type="button"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span class="nav-lbl">Connected Devices</span></button>
+        <button class="nav-item" data-page="usb" data-tip="USB & File Sharing" title="USB & File Sharing" type="button"><svg viewBox="0 0 24 24"><path d="M12 3v14M8 7l4-4 4 4M6 14h12v5H6z"/></svg><span class="nav-lbl">USB &amp; Storage</span></button>
+        <button class="nav-item" data-page="leds" data-tip="LED Controls" title="LED Controls" type="button"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2v.3h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2z"/></svg><span class="nav-lbl">LEDs</span></button>
+        <button class="nav-item" data-page="diagnostics" data-tip="Diagnostics" title="Diagnostics" type="button"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><span class="nav-lbl">Diagnostics</span></button>
+        <button class="nav-item" data-page="system" data-tip="System & Backup" title="System & Backup" type="button"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/></svg><span class="nav-lbl">System</span></button>
+        <button class="nav-item" data-page="about" data-tip="About ZyExtend" title="About ZyExtend" type="button"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg><span class="nav-lbl">About</span></button>
+        <a id="nav-legacy-link" class="nav-item" data-tip="Legacy Zyxel Dashboard" title="Legacy Zyxel Dashboard (Port 8444)" href="https://192.168.10.1:8444/" target="_blank" rel="noopener" style="text-decoration:none;margin-top:auto;border-top:1px solid var(--border);padding-top:10px"><svg viewBox="0 0 24 24"><path d="M14 3h7v7M10 14L21 3M21 14v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h6"/></svg><span class="nav-lbl">Legacy Zyxel Dashboard &#8599;</span></a>
+      </nav>
+      <div class="sb-foot">ZyExtend &middot; AC001 Labs</div>
+    </aside>
+
+    <div class="main-col">
+      <header class="topbar">
+        <div class="tb-left">
+          <button id="menu-btn" class="btn menu-btn" type="button">Menu</button>
+          <h2 id="page-title" class="page-title">Overview</h2>
+        </div>
+        <div class="tb-right">
+          <span id="status-pill" class="pill"><span class="dot"></span><span id="status-txt">Checking</span></span>
+          <span id="last-upd" class="mono" style="font-size:11px;color:var(--muted)">--:--:--</span>
+          <a id="stock-link" class="btn" href="/" target="_blank" rel="noopener">Legacy Zyxel UI</a>
+          <button id="refresh-btn" class="btn" type="button">Refresh</button>
+          <select id="poll-rate" title="Auto-refresh interval" style="min-height:28px;padding:3px 6px"><option value="2000">2s</option><option value="5000" selected>5s</option><option value="10000">10s</option><option value="0">Off</option></select>
+          <button id="theme-btn" class="btn" type="button">Light</button>
+          <button id="logout-btn" class="btn" type="button">Logout</button>
+        </div>
+      </header>
+
+      <main class="content">
+        <div id="overlap-alert" class="alert hidden">Subnet overlap detected between LAN (<code>br0</code>) and active wireless uplink (<code id="ov-uif">wlan0-vxd</code>).</div>
+
+        <section id="page-overview" class="page">
+          <div class="strip">
+            <div class="metric"><div class="metric-lbl">Internet Uplink</div><div id="m-uplink" class="metric-val">-</div><div id="m-uplink-sub" class="metric-sub">-</div><div class="bar-track"><div id="bar-sig" class="bar-fill" style="background:var(--ok)"></div></div></div>
+            <div class="metric"><div class="metric-lbl">Down / Up Rate</div><div id="m-rate" class="metric-val">-</div><div id="m-rate-sub" class="metric-sub">-</div></div>
+            <div class="metric"><div class="metric-lbl">Memory Used</div><div id="m-ram" class="metric-val">-</div><div id="m-ram-sub" class="metric-sub">-</div><div class="bar-track"><div id="bar-ram" class="bar-fill"></div></div></div>
+            <div class="metric"><div class="metric-lbl">Load &amp; Uptime</div><div id="m-cpu" class="metric-val">-</div><div id="m-cpu-sub" class="metric-sub">-</div></div>
+          </div>
+
+          <div class="panel" style="margin-top:16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px">
+            <div style="max-width:780px;font-size:12px;color:var(--muted)">
+              <strong style="color:var(--text)">ZyExtend</strong> extends your router's original firmware with advanced networking, monitoring, and additional features. For original router settings and manufacturer-specific functionality, use the <strong style="color:var(--text)">Legacy Zyxel Dashboard</strong>.
+            </div>
+            <a id="ov-legacy-btn" class="btn" href="https://192.168.10.1:8444/" target="_blank" rel="noopener">Open Legacy Dashboard &#8599;</a>
+          </div>
+
+          <div class="panel" style="margin-top:16px">
+            <div class="panel-head">
+              <h3 class="panel-title">Live Uplink Throughput (<code id="chart-uif">wlan0-vxd</code> RX / TX)</h3>
+              <span id="chart-legend" class="mono" style="font-size:11px;color:var(--muted)">Waiting for 2nd sample...</span>
+            </div>
+            <canvas id="traffic-chart" width="900" height="180"></canvas>
+          </div>
+
+          <div class="grid-2" style="margin-top:16px">
+            <div class="panel">
+              <div class="panel-head"><h3 class="panel-title">Network Topology</h3></div>
+              <svg id="topo-svg" class="topo-svg" viewBox="0 0 560 170" xmlns="http://www.w3.org/2000/svg">
+                <rect class="topo-box" x="14" y="55" width="130" height="58" rx="4"/>
+                <text class="topo-lbl" x="79" y="78" font-size="10" text-anchor="middle">UPSTREAM AP</text>
+                <text id="topo-up" class="topo-val" x="79" y="96" font-size="11" font-family="monospace" text-anchor="middle">-</text>
+                <line x1="144" y1="84" x2="210" y2="84" stroke="#32C48D" stroke-width="2"/>
+                <rect class="topo-box-accent" x="210" y="45" width="140" height="78" rx="4"/>
+                <text x="280" y="68" fill="#5294FF" font-size="10" font-weight="bold" text-anchor="middle">PMG5617-R20B</text>
+                <text id="topo-lan" class="topo-val" x="280" y="88" font-size="11" font-family="monospace" text-anchor="middle">-</text>
+                <text class="topo-lbl" x="280" y="106" font-size="10" text-anchor="middle">RTL9607C (br0)</text>
+                <line class="topo-line" x1="350" y1="64" x2="416" y2="34"/>
+                <line class="topo-line" x1="350" y1="84" x2="416" y2="84"/>
+                <line class="topo-line" x1="350" y1="104" x2="416" y2="134"/>
+                <rect class="topo-box" x="416" y="12" width="130" height="40" rx="4"/>
+                <text id="topo-ap5" class="topo-val" x="481" y="36" font-size="10" font-family="monospace" text-anchor="middle">5GHz AP</text>
+                <rect class="topo-box" x="416" y="64" width="130" height="40" rx="4"/>
+                <text id="topo-ap24" class="topo-val" x="481" y="88" font-size="10" font-family="monospace" text-anchor="middle">2.4GHz AP</text>
+                <rect class="topo-box" x="416" y="116" width="130" height="40" rx="4"/>
+                <text class="topo-val" x="481" y="140" font-size="10" font-family="monospace" text-anchor="middle">4x GE LAN</text>
+              </svg>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><h3 class="panel-title">Recent System Events</h3></div>
+              <pre id="ov-events" class="log-box" style="max-height:170px">Loading...</pre>
+            </div>
+          </div>
+
+          <div class="panel" style="margin-top:16px">
+            <div class="panel-head"><h3 class="panel-title">Interface Traffic (<code>/proc/net/dev</code>)</h3></div>
+            <div class="table-wrap"><table><thead><tr><th>Interface</th><th>RX Bytes</th><th>RX Pkts</th><th>RX Errs</th><th>TX Bytes</th><th>TX Pkts</th><th>TX Errs</th></tr></thead><tbody id="traffic-body"></tbody></table></div>
+          </div>
+        </section>
+
+        <section id="page-network" class="page hidden">
+          <div class="grid-2">
+            <div class="panel"><div class="panel-head"><h3 class="panel-title">LAN &amp; DHCP Configuration</h3></div><dl class="kv" id="net-lan-kv"></dl></div>
+            <div class="panel">
+              <div class="panel-head"><h3 class="panel-title">DNS Upstream Servers</h3></div>
+              <form id="dns-form">
+                <div class="form-row"><label for="dns1">Primary DNS</label><input id="dns1" required></div>
+                <div class="form-row"><label for="dns2">Secondary DNS</label><input id="dns2"></div>
+                <button class="btn btn-primary" type="submit">Save &amp; Apply DNS</button>
+                <span id="dns-msg" style="margin-left:8px;color:var(--muted)"></span>
+              </form>
+            </div>
+          </div>
+          <div class="panel" style="margin-top:16px">
+            <div class="panel-head">
+              <h3 class="panel-title">DNS Ad Blocking</h3>
+              <button id="adb-tog-btn" class="btn" type="button">Enable AdBlock</button>
+            </div>
+            <div class="form-inline">
+              <input id="adb-custom" placeholder="Optional custom domains (comma-separated)" style="flex:1;min-width:200px">
+              <span id="adb-msg" style="color:var(--muted);font-size:12px"></span>
+            </div>
+          </div>
+          <div class="panel" style="margin-top:16px">
+            <div class="panel-head"><h3 class="panel-title">Kernel Routing Table</h3></div>
+            <div class="table-wrap"><table><thead><tr><th>Destination</th><th>Gateway</th><th>Netmask</th><th>Interface</th></tr></thead><tbody id="routes-body"></tbody></table></div>
+          </div>
+        </section>
+
+        <section id="page-wireless" class="page hidden">
+          <div class="panel" style="margin-bottom:16px">
+            <div class="panel-head">
+              <h3 class="panel-title">Wireless Overview (OpenWrt-Style Radio &amp; Interface Map)</h3>
+              <div class="form-inline">
+                <button id="fo-toggle-btn" class="btn" type="button">Failover: Off</button>
+                <button id="vxd-reconn-btn" class="btn" type="button">Reconnect Uplink</button>
+              </div>
+            </div>
+            <p style="margin:0 0 10px 0;font-size:12px;color:var(--muted)">
+              <strong style="color:var(--text)">Uplink (WAN Client / STA):</strong> Connects to your upstream router/hotspot for internet (<code>wlan0-vxd</code> 5 GHz or <code>wlan1-vxd</code> 2.4 GHz). &nbsp;|&nbsp;
+              <strong style="color:var(--text)">Downlink (LAN AP):</strong> Broadcasts local Wi-Fi for your devices (<code>wlan0</code> 5 GHz, <code>wlan1</code> 2.4 GHz). Same-radio AP &amp; Uplink share one channel.
+            </p>
+            <div class="table-wrap"><table><thead><tr><th>Band</th><th>Interface</th><th>Role</th><th>SSID</th><th>Channel</th><th>State</th><th>Signal</th><th>Action</th></tr></thead><tbody id="wl-iface-body"></tbody></table></div>
+            <p id="vxd-msg" style="margin:8px 0 0 0;color:var(--muted);font-size:12px"></p>
+          </div>
+          <div class="grid-2">
+            <div class="panel">
+              <div class="panel-head"><h3 class="panel-title">Active Uplink Repeater (<code id="wl-uif">wlan0-vxd</code>)</h3></div>
+              <dl class="kv" id="wl-rep-kv"></dl>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><h3 class="panel-title">Downstream Radios (2.4 GHz &amp; 5 GHz)</h3></div>
+              <dl class="kv" id="wl-ap-kv"></dl>
+              <div class="form-inline" style="margin-top:10px">
+                <button id="ap24-tog-btn" class="btn" type="button">Toggle 2.4 GHz</button>
+                <button id="ap5-tog-btn" class="btn" type="button">Toggle 5 GHz</button>
+                <span id="ap-tog-msg" style="color:var(--muted);font-size:12px"></span>
+              </div>
+            </div>
+          </div>
+          <div class="panel" style="margin-top:16px">
+            <div class="panel-head"><h3 class="panel-title">1. Scan &amp; Choose Upstream Wi-Fi (2.4 GHz &amp; 5 GHz)</h3><button id="scan-btn" class="btn btn-primary" type="button">Scan Networks</button></div>
+            <div class="table-wrap"><table><thead><tr><th>Band</th><th>SSID</th><th>BSSID</th><th>Ch</th><th>RSSI</th><th>Security</th><th>Width</th><th>Action</th></tr></thead><tbody id="scan-body"></tbody></table></div>
+          </div>
+          <div class="grid-2" style="margin-top:16px">
+            <div class="panel">
+              <div class="panel-head"><h3 class="panel-title">2. Connect / Switch Upstream Wi-Fi</h3></div>
+              <form id="vxd-form">
+                <div class="form-row"><label for="vxd-band">Uplink Radio Band</label>
+                  <select id="vxd-band"><option value="5">5 GHz (wlan0-vxd)</option><option value="24">2.4 GHz (wlan1-vxd)</option></select>
+                </div>
+                <div class="form-row"><label for="vxd-ssid">Upstream SSID</label><input id="vxd-ssid" maxlength="32" required></div>
+                <div class="form-row"><label for="vxd-ch">Channel (Synced with Same-Radio AP)</label>
+                  <select id="vxd-ch"><option value="36">36</option><option value="40">40</option><option value="44">44</option><option value="48" selected>48</option><option value="149">149</option><option value="153">153</option><option value="157">157</option><option value="161">161</option></select>
+                </div>
+                <div class="form-row"><label for="vxd-psk">Wi-Fi Passphrase (8-63 chars)</label><input id="vxd-psk" type="password" minlength="8" maxlength="63" required></div>
+                <details class="adv"><summary>Addressing &amp; Profile Options</summary>
+                  <div class="form-row" style="margin-top:8px"><label for="vxd-dmode">IP Mode</label>
+                    <select id="vxd-dmode"><option value="static">Static IP</option><option value="dhcp">DHCP (with Static Fallback)</option></select>
+                  </div>
+                  <div class="form-row"><label for="vxd-ip">Fallback / Static IPv4</label><input id="vxd-ip" placeholder="192.168.1.250"></div>
+                  <div class="form-row"><label for="vxd-gw">Upstream Gateway</label><input id="vxd-gw" placeholder="192.168.1.1"></div>
+                  <div class="form-row"><label for="vxd-pname">Save Profile As (optional, a-z0-9_-)</label><input id="vxd-pname" placeholder="home-5g"></div>
+                </details>
+                <div style="margin-top:10px;display:flex;flex-wrap:wrap;align-items:center;gap:8px">
+                  <button class="btn btn-primary" type="submit">Connect Uplink</button>
+                  <button id="vxd-save-btn" class="btn" type="button">Save Profile</button>
+                  <span id="vxd-set-msg" style="color:var(--muted);font-size:12px"></span>
+                </div>
+              </form>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><h3 class="panel-title">Edit Downstream AP</h3></div>
+              <form id="ap-form">
+                <div class="form-row"><label for="ap-band">Radio Band</label>
+                  <select id="ap-band"><option value="24">2.4 GHz (wlan1)</option><option value="5">5 GHz (wlan0)</option></select>
+                </div>
+                <div class="form-row"><label for="ap-ssid">Broadcast SSID</label><input id="ap-ssid" maxlength="32" required></div>
+                <div class="form-row"><label for="ap-ch">Channel</label><input id="ap-ch" type="number" min="1" max="161" required></div>
+                <div class="form-row"><label for="ap-psk">New Passphrase (leave blank to keep current)</label><input id="ap-psk" type="password" minlength="8" maxlength="63"></div>
+                <div style="margin-top:10px;display:flex;align-items:center;gap:8px">
+                  <button class="btn btn-primary" type="submit">Save &amp; Apply AP</button>
+                  <span id="ap-msg" style="color:var(--muted);font-size:12px"></span>
+                </div>
+              </form>
+            </div>
+          </div>
+          <div class="panel" style="margin-top:16px">
+            <div class="panel-head"><h3 class="panel-title">Saved Upstream Wi-Fi Profiles</h3><span id="prof-msg" style="color:var(--muted);font-size:12px"></span></div>
+            <div class="table-wrap"><table><thead><tr><th>Profile</th><th>Band</th><th>SSID</th><th>Ch</th><th>IP Mode</th><th>Action</th></tr></thead><tbody id="prof-body"></tbody></table></div>
+          </div>
+          <div class="panel" style="margin-top:16px">
+            <div class="panel-head">
+              <h3 class="panel-title">Guest Wi-Fi (2.4 GHz Isolated)</h3>
+              <button id="guest-tog-btn" class="btn" type="button">Enable Guest Wi-Fi</button>
+            </div>
+            <form id="guest-form" class="form-inline">
+              <input id="guest-ssid" placeholder="AC001-Guest" maxlength="32" style="width:180px">
+              <input id="guest-psk" type="password" placeholder="Password (8-63 chars)" minlength="8" maxlength="63" style="width:180px">
+              <button class="btn btn-primary" type="submit">Apply Guest</button>
+              <span id="guest-msg" style="color:var(--muted);font-size:12px"></span>
+            </form>
+          </div>
+        </section>
+
+        <section id="page-firewall" class="page hidden">
+          <div class="grid-2">
+            <div class="panel"><div class="panel-head"><h3 class="panel-title">Firewall &amp; Hardware NAT</h3></div><dl class="kv" id="fw-kv"></dl></div>
+            <div class="panel">
+              <div class="panel-head"><h3 class="panel-title">Port Forwarding (<code>ZYEXTEND_PFWD</code>)</h3><button id="pf-clear-btn" class="btn" type="button">Clear Rules</button></div>
+              <form id="pfwd-form" class="form-inline">
+                <select id="pf-proto"><option value="tcp">TCP</option><option value="udp">UDP</option></select>
+                <input id="pf-ext" placeholder="Ext Port" style="width:90px" required>
+                <input id="pf-ip" placeholder="LAN IP" style="width:130px" required>
+                <input id="pf-int" placeholder="Int Port" style="width:90px" required>
+                <button class="btn btn-primary" type="submit">Add</button>
+              </form>
+              <p id="pf-msg" style="margin:8px 0 0 0;color:var(--muted);font-size:12px"></p>
+            </div>
+          </div>
+          <div class="panel" style="margin-top:16px">
+            <div class="panel-head"><h3 class="panel-title">Active Port Forward Rules</h3></div>
+            <pre id="pf-list" class="log-box">(none)</pre>
+          </div>
+        </section>
+
+        <section id="page-qos" class="page hidden">
+          <div class="grid-2">
+            <div class="panel">
+              <div class="panel-head"><h3 class="panel-title">Upload Shaping (<code>tc</code> HTB + SFQ)</h3></div>
+              <form id="qos-form" class="form-inline">
+                <input id="qos-rate" placeholder="Rate kbps (256-100000)" required>
+                <button class="btn btn-primary" type="submit">Apply QoS</button>
+                <button id="qos-clear-btn" class="btn" type="button">Disable</button>
+              </form>
+              <p id="qos-msg" style="margin:8px 0 0 0;color:var(--muted);font-size:12px"></p>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><h3 class="panel-title">Active Queue Discipline</h3></div>
+              <pre id="qos-state" class="log-box">Loading...</pre>
+            </div>
+          </div>
+        </section>
+
+        <section id="page-devices" class="page hidden">
+          <div class="panel">
+            <div class="panel-head">
+              <h3 class="panel-title">Connected Devices &amp; DHCP Leases</h3>
+              <input id="dev-filter" placeholder="Filter IP, MAC, or hostname..." style="width:220px">
+            </div>
+            <div class="table-wrap"><table><thead><tr><th>Hostname</th><th>IP Address</th><th>MAC Address</th><th>Lease TTL</th><th>Source</th></tr></thead><tbody id="clients-body"></tbody></table></div>
+          </div>
+        </section>
+
+        <section id="page-usb" class="page hidden">
+          <div id="usb-banner" class="alert alert-warn hidden" style="margin-bottom:12px">
+            No USB storage block devices currently enumerated. Host controllers (<code>usb1</code>-<code>usb4</code>) are active.
+          </div>
+          <div class="grid-2">
+            <div class="panel"><div class="panel-head"><h3 class="panel-title">USB Host Controllers</h3></div><div class="table-wrap"><table><thead><tr><th>Node</th><th>VID:PID</th><th>Controller</th><th>Speed</th></tr></thead><tbody id="usb-ctrl-body"></tbody></table></div></div>
+            <div class="panel"><div class="panel-head"><h3 class="panel-title">Enumerated Block Devices</h3></div><div class="table-wrap"><table><thead><tr><th>Device</th><th>Size (KiB)</th><th>Action</th></tr></thead><tbody id="usb-blk-body"></tbody></table></div></div>
+          </div>
+          <div class="panel" style="margin-top:16px">
+            <div class="panel-head"><h3 class="panel-title">Mounted USB Storage</h3><span id="usb-msg" style="color:var(--muted);font-size:12px"></span></div>
+            <div class="table-wrap"><table><thead><tr><th>Device</th><th>Mountpoint</th><th>FS</th><th>Used / Total</th><th>Mode</th><th>Action</th></tr></thead><tbody id="usb-mnt-body"></tbody></table></div>
+          </div>
+          <div class="panel" style="margin-top:16px">
+            <div class="panel-head">
+              <h3 class="panel-title">File Sharing (LAN-Only Authenticated)</h3>
+              <button id="ftp-tog-btn" class="btn" type="button">FTP Server: Off</button>
+            </div>
+            <div style="font-size:12px;color:var(--muted)">
+              <span id="sftp-info">SFTP: <code>sftp://admin@192.168.10.1/var/mnt</code></span> &nbsp;|&nbsp; <span id="ftp-msg"></span>
+            </div>
+          </div>
+        </section>
+
+        <section id="page-leds" class="page hidden">
+          <div class="panel">
+            <div class="panel-head">
+              <h3 class="panel-title">LED Presets</h3>
+              <span id="led-msg" style="color:var(--muted);font-size:12px"></span>
+            </div>
+            <div class="form-inline">
+              <button class="btn btn-primary led-pre" data-preset="repeater" type="button">Repeater Traffic Mode</button>
+              <button class="btn led-pre" data-preset="power_only" type="button">Power Only</button>
+              <button class="btn led-pre" data-preset="stealth" type="button">Stealth (All Off)</button>
+              <button class="btn led-pre" data-preset="reset" type="button">Reset Defaults</button>
+            </div>
+          </div>
+          <div class="panel" style="margin-top:16px">
+            <div class="panel-head"><h3 class="panel-title">Per-LED Behavior</h3></div>
+            <div class="table-wrap"><table><thead><tr><th>LED</th><th>Current State</th><th>Mode</th><th>Target / Blink (ms)</th><th>Action</th></tr></thead><tbody id="led-body"></tbody></table></div>
+          </div>
+        </section>
+
+        <section id="page-diagnostics" class="page hidden">
+          <div class="panel">
+            <div class="panel-head"><h3 class="panel-title">Network Diagnostics</h3></div>
+            <form id="diag-form" class="form-inline" style="margin-bottom:12px">
+              <select id="diag-tool"><option value="ping">ping (3 packets)</option><option value="nslookup">nslookup</option></select>
+              <input id="diag-target" placeholder="1.1.1.1 or example.com" required>
+              <button class="btn btn-primary" type="submit">Run</button>
+            </form>
+            <pre id="diag-out" class="log-box">Ready.</pre>
+          </div>
+        </section>
+
+        <section id="page-system" class="page hidden">
+          <div class="grid-2">
+            <div class="panel"><div class="panel-head"><h3 class="panel-title">Services Status</h3></div><dl class="kv" id="svc-kv"></dl></div>
+            <div class="panel">
+              <div class="panel-head"><h3 class="panel-title">Change Admin Password</h3></div>
+              <form id="pw-form">
+                <div class="form-row"><label for="pw-cur">Current Password</label><input id="pw-cur" type="password" required></div>
+                <div class="form-row"><label for="pw-new">New Password (8-64 chars)</label><input id="pw-new" type="password" minlength="8" maxlength="64" required></div>
+                <button class="btn btn-primary" type="submit">Update Password</button>
+                <span id="pw-msg" style="margin-left:8px;color:var(--muted)"></span>
+              </form>
+            </div>
+          </div>
+          <div class="grid-2" style="margin-top:16px">
+            <div class="panel">
+              <div class="panel-head">
+                <h3 class="panel-title">Configuration Backup &amp; Restore</h3>
+                <div class="form-inline">
+                  <button id="export-btn" class="btn" type="button">View JSON</button>
+                  <button id="dl-btn" class="btn btn-primary" type="button">Download</button>
+                </div>
+              </div>
+              <pre id="export-out" class="log-box" style="max-height:140px">Ready.</pre>
+              <div class="form-inline" style="margin-top:10px">
+                <input id="restore-file" type="file" accept=".json,application/json">
+                <button id="restore-btn" class="btn" type="button">Restore JSON</button>
+                <span id="restore-msg" style="color:var(--muted);font-size:12px"></span>
+              </div>
+            </div>
+            <div class="panel">
+              <div class="panel-head">
+                <h3 class="panel-title">System Logs</h3>
+                <div class="form-inline">
+                  <button class="btn tab active" data-log="repeater_log" type="button">Repeater</button>
+                  <button class="btn tab" data-log="unlock_log" type="button">UI Unlock</button>
+                  <button class="btn tab" data-log="dmesg" type="button">Kernel</button>
+                </div>
+              </div>
+              <pre id="log-view" class="log-box" style="max-height:180px">Loading...</pre>
+            </div>
+          </div>
+        </section>
+
+        <section id="page-about" class="page hidden">
+          <div class="grid-2">
+            <div class="panel">
+              <div class="panel-head"><h3 class="panel-title">Architecture &amp; Scope</h3></div>
+              <p style="margin:0 0 10px 0;color:var(--muted)">
+                <strong style="color:var(--text)">ZyExtend</strong> is an extension and advanced management platform layered on top of the Zyxel PMG5617-R20B stock firmware (without replacing the kernel, GPON/VoIP stack, or SquashFS rootfs).
+              </p>
+              <p style="margin:0 0 10px 0;color:var(--muted)">
+                It focuses on capabilities missing from or restricted in the ISP stock UI: routed 5 GHz wireless repeater control, site survey, live traffic and topology telemetry, iptables port forwarding, tc HTB+SFQ QoS shaping, safe USB storage inspection/mount/unmount, and diagnostics.
+              </p>
+              <div class="form-inline" style="margin-top:10px">
+                <a id="about-legacy-btn" class="btn btn-primary" href="https://192.168.10.1:8444/" target="_blank" rel="noopener">Open Legacy Zyxel Dashboard (Port 8444) &#8599;</a>
+                <a class="btn" href="https://github.com/AbhiCrackerOfficial" target="_blank" rel="noopener">GitHub: AbhiCrackerOfficial &#8599;</a>
+                <a class="btn" href="https://github.com/AC001-Labs/" target="_blank" rel="noopener">AC001 Labs &#8599;</a>
+              </div>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><h3 class="panel-title">Division of Responsibilities</h3></div>
+              <dl class="kv">
+                <dt>Author</dt><dd><a href="https://github.com/AbhiCrackerOfficial" target="_blank" rel="noopener" style="color:var(--accent);text-decoration:none">AbhiCrackerOfficial</a></dd>
+                <dt>Organization</dt><dd><a href="https://github.com/AC001-Labs/" target="_blank" rel="noopener" style="color:var(--accent);text-decoration:none">AC001 Labs</a></dd>
+                <dt>Primary UI (HTTPS 443)</dt><dd>ZyExtend</dd>
+                <dt>Legacy UI (HTTPS 8444)</dt><dd>Stock Zyxel Web Interface</dd>
+                <dt>AC001 Owns</dt><dd>Repeater, QoS, PFWD, USB, Telemetry</dd>
+                <dt>Stock Firmware Owns</dt><dd>GPON, VoIP, TR-069, Base Bridge/Switch</dd>
+                <dt>Hardware Platform</dt><dd>Realtek RTL9607C (MIPS32r2, 132 MiB)</dd>
+                <dt>Stock Firmware</dt><dd>V100ACCU0b9_RC (Linux 4.4.140)</dd>
+              </dl>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+  <div id="toast-stack" class="toast-stack"></div>
+
+  <script>
+(function () {
+  "use strict";
+  const state = {
+    sid: sessionStorage.getItem("zyextend_sid") || "",
+    csrf: sessionStorage.getItem("zyextend_csrf") || "",
+    activeLog: "repeater_log",
+    logsData: {},
+    clientsCache: [],
+    prevSample: null,
+    history: [],
+    timer: null,
+  };
+
+  document.getElementById("stock-link").href = "https://" + window.location.hostname + "/";
+
+  function fetchOpts(extra) {
+    return Object.assign({ cache: "no-store", credentials: "same-origin" }, extra || {});
+  }
+  function fmtBytes(n) {
+    let v = Number(n) || 0;
+    if (v < 1024) return v + " B";
+    const u = ["KiB", "MiB", "GiB", "TiB"]; let i = -1;
+    do { v /= 1024; i++; } while (v >= 1024 && i < u.length - 1);
+    return v.toFixed(2) + " " + u[i];
+  }
+  function fmtRate(bps) {
+    if (bps < 1000) return Math.round(bps) + " bps";
+    if (bps < 1e6) return (bps / 1e3).toFixed(1) + " Kbps";
+    return (bps / 1e6).toFixed(2) + " Mbps";
+  }
+  function fmtUptime(s) {
+    s = Number(s) || 0;
+    const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
+    return (d ? d + "d " : "") + h + "h " + m + "m";
+  }
+  function renderKV(el, pairs) {
+    el.textContent = "";
+    for (const [k, v] of pairs) {
+      const dt = document.createElement("dt"); dt.textContent = k;
+      const dd = document.createElement("dd"); dd.textContent = v;
+      el.appendChild(dt); el.appendChild(dd);
+    }
+  }
+  function drawChart() {
+    const cvs = document.getElementById("traffic-chart");
+    const c = cvs.getContext("2d");
+    const w = cvs.width, h = cvs.height;
+    c.clearRect(0, 0, w, h);
+    if (state.history.length < 2) return;
+    let maxBps = 10000;
+    for (const pt of state.history) maxBps = Math.max(maxBps, pt.rx, pt.tx);
+    c.strokeStyle = "#292E35"; c.lineWidth = 1;
+    for (let g = 1; g < 4; g++) {
+      const y = (h / 4) * g;
+      c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke();
+    }
+    function plot(key, color) {
+      c.strokeStyle = color; c.lineWidth = 2; c.beginPath();
+      state.history.forEach((pt, idx) => {
+        const x = (idx / Math.max(1, state.history.length - 1)) * (w - 8) + 4;
+        const y = h - 8 - ((pt[key] / maxBps) * (h - 16));
+        if (idx === 0) c.moveTo(x, y); else c.lineTo(x, y);
+      });
+      c.stroke();
+    }
+    plot("rx", "#5294FF");
+    plot("tx", "#32C48D");
+    const last = state.history[state.history.length - 1];
+    document.getElementById("chart-legend").textContent = "RX: " + fmtRate(last.rx) + "  |  TX: " + fmtRate(last.tx) + "  |  Peak: " + fmtRate(maxBps);
+  }
+  function renderClients() {
+    const q = (document.getElementById("dev-filter").value || "").toLowerCase();
+    const cBody = document.getElementById("clients-body"); cBody.textContent = "";
+    for (const c of state.clientsCache) {
+      if (q && !(c.hostname + " " + c.ip + " " + c.mac).toLowerCase().includes(q)) continue;
+      const tr = document.createElement("tr");
+      for (const val of [c.hostname, c.ip, c.mac, c.ttl, c.src]) {
+        const td = document.createElement("td"); td.textContent = val; tr.appendChild(td);
+      }
+      cBody.appendChild(tr);
+    }
+  }
+  function renderLog() {
+    const lines = state.logsData[state.activeLog] || [];
+    document.getElementById("log-view").textContent = lines.length ? lines.join("\n") : "(empty)";
+  }
+  function setAuthUI(authed) {
+    document.getElementById("login-view").classList.toggle("hidden", authed);
+    document.getElementById("app-shell").classList.toggle("hidden", !authed);
+    if (!authed && state.timer) { clearInterval(state.timer); state.timer = null; }
+  }
+
+  async function refreshAll() {
+    try {
+      const [statusRes, clientsRes, logsRes] = await Promise.all([
+        fetch("cgi-bin/status.cgi", fetchOpts()),
+        fetch("cgi-bin/clients.cgi", fetchOpts()),
+        fetch("cgi-bin/logs.cgi", fetchOpts()),
+      ]);
+      if (statusRes.status === 401) { setAuthUI(false); return; }
+      const status = await statusRes.json();
+      const clients = await clientsRes.json();
+      state.logsData = await logsRes.json();
+
+      const pill = document.getElementById("status-pill");
+      const txt = document.getElementById("status-txt");
+      if (status.uplink.active === 1 && status.uplink.auth === 1) {
+        pill.className = "pill pill-ok"; txt.textContent = "Uplink Connected";
+      } else {
+        pill.className = "pill pill-err"; txt.textContent = "Uplink Offline";
+      }
+      document.getElementById("overlap-alert").classList.toggle("hidden", !status.lan.subnet_overlap);
+
+      const usedKb = status.mem_total_kb - status.mem_avail_kb;
+      const ramPct = status.mem_total_kb ? Math.min(100, Math.round((usedKb * 100) / status.mem_total_kb)) : 0;
+      const sigPct = Math.min(100, Math.max(0, Number(status.uplink.rssi) || 0));
+      document.getElementById("bar-ram").style.width = ramPct + "%";
+      document.getElementById("bar-sig").style.width = (status.uplink.active === 1 ? sigPct : 0) + "%";
+      document.getElementById("last-upd").textContent = new Date().toLocaleTimeString([], { hour12: false });
+      document.getElementById("m-uplink").textContent = status.uplink.ssid || "Offline";
+      document.getElementById("m-uplink-sub").textContent = "Ch " + status.uplink.channel + " | RSSI " + status.uplink.rssi + " | SNR " + status.uplink.snr + " dB";
+      document.getElementById("m-rate").textContent = status.uplink.rx_rate_mbps + " / " + status.uplink.tx_rate_mbps + " Mbps";
+      document.getElementById("m-rate-sub").textContent = "IP " + (status.uplink.ip || "-") + " -> GW " + (status.uplink.gateway || "-");
+      document.getElementById("m-ram").textContent = Math.round(usedKb / 1024) + " / " + Math.round(status.mem_total_kb / 1024) + " MiB";
+      document.getElementById("m-ram-sub").textContent = "Avail: " + Math.round(status.mem_avail_kb / 1024) + " MiB | UI Flag: " + (status.ui_unlocked ? "1" : "0");
+      document.getElementById("m-cpu").textContent = status.loadavg;
+      document.getElementById("m-cpu-sub").textContent = "Up " + fmtUptime(status.uptime_sec) + " | " + status.cpu_vpes + " VPEs";
+
+      const activeIface = status.uplink.iface || "wlan0-vxd";
+      document.getElementById("chart-uif").textContent = activeIface;
+      document.getElementById("ov-uif").textContent = activeIface;
+      const vxdRow = (status.traffic || []).find((r) => r.iface === activeIface);
+      const nowMs = Date.now();
+      if (vxdRow && state.prevSample) {
+        const dt = Math.max(0.5, (nowMs - state.prevSample.ts) / 1000);
+        const rx = Math.max(0, ((vxdRow.rx_bytes - state.prevSample.rx) * 8) / dt);
+        const tx = Math.max(0, ((vxdRow.tx_bytes - state.prevSample.tx) * 8) / dt);
+        state.history.push({ rx, tx });
+        if (state.history.length > 36) state.history.shift();
+        drawChart();
+      }
+      if (vxdRow) state.prevSample = { ts: nowMs, rx: vxdRow.rx_bytes, tx: vxdRow.tx_bytes };
+
+      const r24 = status.radios[0] || {}, r5 = status.radios[1] || {};
+      document.getElementById("topo-up").textContent = status.uplink.ssid || "-";
+      document.getElementById("topo-lan").textContent = status.lan.ip;
+      document.getElementById("topo-ap5").textContent = (r5.ssid || "-") + " (Ch " + (r5.channel || 0) + ")";
+      document.getElementById("topo-ap24").textContent = (r24.ssid || "-") + " (Ch " + (r24.channel || 0) + ")";
+
+      document.getElementById("ov-events").textContent = (state.logsData.repeater_log || []).slice(-10).join("\n") || "(none)";
+
+      const tBody = document.getElementById("traffic-body"); tBody.textContent = "";
+      for (const row of status.traffic) {
+        const tr = document.createElement("tr");
+        for (const val of [row.iface, fmtBytes(row.rx_bytes), String(row.rx_packets), String(row.rx_errs), fmtBytes(row.tx_bytes), String(row.tx_packets), String(row.tx_errs)]) {
+          const td = document.createElement("td"); td.textContent = val; tr.appendChild(td);
+        }
+        tBody.appendChild(tr);
+      }
+
+      const byMac = new Map();
+      for (const l of clients.dhcp_leases || []) byMac.set(l.mac, { hostname: l.hostname || "-", ip: l.ip, mac: l.mac, ttl: l.ttl + "s", src: "DHCP" });
+      for (const a of clients.arp || []) if (!byMac.has(a.mac)) byMac.set(a.mac, { hostname: "-", ip: a.ip, mac: a.mac, ttl: "-", src: "ARP" });
+      state.clientsCache = Array.from(byMac.values());
+      renderClients();
+      renderLog();
+      await refreshSecondary();
+    } catch (_) {
+      document.getElementById("status-pill").className = "pill pill-err";
+      document.getElementById("status-txt").textContent = "Error";
+    }
+  }
+
+  async function refreshSecondary() {
+    try {
+      const [nRes, wRes, fRes, sRes, uRes, lRes] = await Promise.all([
+        fetch("cgi-bin/network.cgi", fetchOpts()),
+        fetch("cgi-bin/wireless.cgi", fetchOpts()),
+        fetch("cgi-bin/firewall.cgi", fetchOpts()),
+        fetch("cgi-bin/services.cgi", fetchOpts()),
+        fetch("cgi-bin/usb.cgi", fetchOpts()),
+        fetch("cgi-bin/leds.cgi", fetchOpts()),
+      ]);
+      if (nRes.ok) {
+        const net = await nRes.json();
+        renderKV(document.getElementById("net-lan-kv"), [
+          ["LAN IP", net.lan.ip], ["Subnet Mask", net.lan.mask],
+          ["DHCP Pool", net.lan.dhcp_start + " - " + net.lan.dhcp_end],
+        ]);
+        if (!document.getElementById("dns1").value && document.activeElement !== document.getElementById("dns1") && document.activeElement !== document.getElementById("dns2")) {
+          document.getElementById("dns1").value = (net.dns && net.dns[0]) || "";
+          document.getElementById("dns2").value = (net.dns && net.dns[1]) || "";
+        }
+        const rBody = document.getElementById("routes-body"); rBody.textContent = "";
+        for (const r of net.routes || []) {
+          const tr = document.createElement("tr");
+          for (const v of [r.dest, r.gw, r.mask, r.iface]) { const td = document.createElement("td"); td.textContent = v; tr.appendChild(td); }
+          rBody.appendChild(tr);
+        }
+      }
+      if (wRes.ok) {
+        const wl = await wRes.json();
+        state.wlData = wl;
+        document.getElementById("wl-uif").textContent = wl.repeater.iface || "wlan0-vxd";
+        const foBtn = document.getElementById("fo-toggle-btn");
+        if (foBtn) foBtn.textContent = "Failover: " + (wl.failover_enabled ? "On" : "Off");
+        renderKV(document.getElementById("wl-rep-kv"), [
+          ["Interface", wl.repeater.iface || "wlan0-vxd"],
+          ["Band", wl.repeater.band === "24" ? "2.4 GHz" : "5 GHz"],
+          ["SSID", wl.repeater.ssid || "-"], ["Channel", String(wl.repeater.channel)],
+          ["Active", wl.repeater.active ? "Yes" : "No"], ["RSSI", String(wl.repeater.rssi)],
+        ]);
+        renderKV(document.getElementById("wl-ap-kv"), [
+          ["2.4 GHz (wlan1)", wl.ap24.ssid + " (Ch " + wl.ap24.channel + ") · " + (wl.ap24.enabled ? "Enabled" : "Disabled")],
+          ["5 GHz (wlan0)", wl.ap5.ssid + " (Ch " + wl.ap5.channel + ") · " + (wl.ap5.enabled ? "Enabled" : "Disabled")],
+        ]);
+        const wb = document.getElementById("wl-iface-body");
+        if (wb) {
+          wb.textContent = "";
+          const is5 = wl.repeater.iface !== "wlan1-vxd";
+          const rows = [
+            { cols: ["5 GHz", "wlan0-vxd", "Uplink (WAN Client)", is5 ? (wl.repeater.ssid || "-") : "-", is5 ? String(wl.repeater.channel) : "-", is5 ? (wl.repeater.active ? "Connected" : "Connecting") : "Standby", is5 ? ("RSSI " + wl.repeater.rssi) : "-"], act: is5 ? "reconn" : "" },
+            { cols: ["5 GHz", "wlan0", "Downlink (Local AP)", wl.ap5.ssid || "-", String(wl.ap5.channel), wl.ap5.enabled ? "Enabled" : "Disabled", "-"], act: "ap5", en: wl.ap5.enabled },
+            { cols: ["2.4 GHz", "wlan1-vxd", "Uplink (WAN Client)", !is5 ? (wl.repeater.ssid || "-") : "-", !is5 ? String(wl.repeater.channel) : "-", !is5 ? (wl.repeater.active ? "Connected" : "Connecting") : "Standby", !is5 ? ("RSSI " + wl.repeater.rssi) : "-"], act: !is5 ? "reconn" : "" },
+            { cols: ["2.4 GHz", "wlan1", "Downlink (Local AP)", wl.ap24.ssid || "-", String(wl.ap24.channel), wl.ap24.enabled ? "Enabled" : "Disabled", "-"], act: "ap24", en: wl.ap24.enabled },
+          ];
+          for (const row of rows) {
+            const tr = document.createElement("tr");
+            for (const v of row.cols) { const td = document.createElement("td"); td.textContent = v; tr.appendChild(td); }
+            const tdAct = document.createElement("td");
+            if (row.act === "reconn") {
+              const b = document.createElement("button"); b.type = "button"; b.className = "btn"; b.textContent = "Reconnect";
+              b.addEventListener("click", () => postForm("cgi-bin/wireless.cgi", "action=reconnect", document.getElementById("vxd-msg"), "Reconnect triggered."));
+              tdAct.appendChild(b);
+            } else if (row.act === "ap5" || row.act === "ap24") {
+              const band = row.act === "ap5" ? "5" : "24";
+              const b = document.createElement("button"); b.type = "button"; b.className = "btn"; b.textContent = row.en ? "Disable" : "Enable";
+              b.addEventListener("click", () => postForm("cgi-bin/wireless.cgi", "action=ap_toggle&band=" + band + "&enabled=" + (row.en ? "0" : "1"), document.getElementById("vxd-msg"), "AP updated."));
+              tdAct.appendChild(b);
+            } else { tdAct.textContent = "-"; }
+            tr.appendChild(tdAct);
+            wb.appendChild(tr);
+          }
+        }
+        if (!document.getElementById("ap-ssid").value && document.activeElement !== document.getElementById("ap-ssid")) {
+          const b = document.getElementById("ap-band").value;
+          const curAp = b === "5" ? wl.ap5 : wl.ap24;
+          document.getElementById("ap-ssid").value = curAp.ssid || "";
+          document.getElementById("ap-ch").value = curAp.channel || "";
+        }
+        const pb = document.getElementById("prof-body"); pb.textContent = "";
+        if (!(wl.profiles || []).length) {
+          pb.innerHTML = '<tr><td colspan="6">No saved profiles</td></tr>';
+        } else {
+          for (const pr of wl.profiles) {
+            const tr = document.createElement("tr");
+            for (const v of [pr.name, pr.band === "24" ? "2.4 GHz" : "5 GHz", pr.ssid, String(pr.channel), pr.dhcp_mode || "static"]) {
+              const td = document.createElement("td"); td.textContent = v; tr.appendChild(td);
+            }
+            const tdAct = document.createElement("td");
+            const bConn = document.createElement("button"); bConn.type = "button"; bConn.className = "btn"; bConn.textContent = "Connect";
+            bConn.addEventListener("click", () => postForm("cgi-bin/wireless.cgi", "action=profile_connect&name=" + encodeURIComponent(pr.name), document.getElementById("prof-msg"), "Connected to " + pr.name));
+            const bDel = document.createElement("button"); bDel.type = "button"; bDel.className = "btn"; bDel.style.marginLeft = "6px"; bDel.textContent = "Delete";
+            bDel.addEventListener("click", () => postForm("cgi-bin/wireless.cgi", "action=profile_delete&name=" + encodeURIComponent(pr.name), document.getElementById("prof-msg"), "Deleted " + pr.name));
+            tdAct.appendChild(bConn); tdAct.appendChild(bDel); tr.appendChild(tdAct);
+            pb.appendChild(tr);
+          }
+        }
+      }
+      if (fRes.ok) {
+        const fw = await fRes.json();
+        renderKV(document.getElementById("fw-kv"), [
+          ["IPv4 Forwarding", fw.ip_forward ? "Enabled" : "Disabled"],
+          ["Uplink INPUT Rules", String(fw.uplink_rules)],
+          ["HW Shortcut Flows", String(fw.hw_shortcut_flows)],
+        ]);
+        document.getElementById("pf-list").textContent = (fw.port_forwards && fw.port_forwards.length) ? fw.port_forwards.join("\n") : "(none)";
+      }
+      if (sRes.ok) {
+        const sv = await sRes.json();
+        state.adbEnabled = !!sv.adblock_enabled;
+        const adbBtn = document.getElementById("adb-tog-btn");
+        if (adbBtn) adbBtn.textContent = state.adbEnabled ? ("Disable AdBlock (" + (sv.adblock_count || 0) + ")") : "Enable AdBlock";
+        document.getElementById("qos-state").textContent = sv.qos_vxd || "(no custom qdisc)";
+        renderKV(document.getElementById("svc-kv"), (sv.services || []).map((x) => [x.name, x.running ? "Running" : "Stopped"]));
+      }
+      if (uRes.ok) {
+        const u = await uRes.json();
+        state.ftpRunning = !!u.ftp_running;
+        const fb = document.getElementById("ftp-tog-btn");
+        if (fb) fb.textContent = "FTP Server: " + (state.ftpRunning ? "On" : "Off");
+        const si = document.getElementById("sftp-info");
+        if (si) si.textContent = u.sftp_available ? ("SFTP: sftp://admin@" + location.hostname + "/var/mnt") : "SFTP: Unavailable";
+        const uc = document.getElementById("usb-ctrl-body"); uc.textContent = "";
+        for (const c of u.controllers || []) {
+          const tr = document.createElement("tr");
+          for (const v of [c.node, c.vendor + ":" + c.product, c.name, c.speed_mbps + " Mbps"]) { const td = document.createElement("td"); td.textContent = v; tr.appendChild(td); }
+          uc.appendChild(tr);
+        }
+        const mountedDevs = new Set((u.mounts || []).map((m) => m.dev));
+        const ub = document.getElementById("usb-blk-body"); ub.textContent = "";
+        const uBanner = document.getElementById("usb-banner");
+        if (!(u.block_devices || []).length) {
+          if (uBanner) uBanner.classList.remove("hidden");
+          ub.innerHTML = '<tr><td colspan="3">No block devices enumerated</td></tr>';
+        } else {
+          if (uBanner) uBanner.classList.add("hidden");
+          for (const b of u.block_devices) {
+            const tr = document.createElement("tr");
+            for (const v of [b.name, String(b.blocks_kb)]) { const td = document.createElement("td"); td.textContent = v; tr.appendChild(td); }
+            const tdAct = document.createElement("td");
+            if (/^sd[a-z][0-9]+$/.test(b.name) && !mountedDevs.has(b.name)) {
+              const btn = document.createElement("button"); btn.type = "button"; btn.className = "btn"; btn.textContent = "Mount RO";
+              btn.addEventListener("click", () => postForm("cgi-bin/usb.cgi", "action=mount_ro&dev=" + encodeURIComponent(b.name), document.getElementById("usb-msg"), "Mounted read-only."));
+              tdAct.appendChild(btn);
+            } else { tdAct.textContent = mountedDevs.has(b.name) ? "Mounted" : "-"; }
+            tr.appendChild(tdAct);
+            ub.appendChild(tr);
+          }
+        }
+        const um = document.getElementById("usb-mnt-body"); um.textContent = "";
+        if (!(u.mounts || []).length) {
+          um.innerHTML = '<tr><td colspan="6">No USB filesystems mounted</td></tr>';
+        } else {
+          for (const m of u.mounts) {
+            const tr = document.createElement("tr");
+            const usage = Math.round(m.used_kb / 1024) + " / " + Math.round(m.total_kb / 1024) + " MiB";
+            for (const v of [m.dev, m.mountpoint, m.fs, usage, m.mode]) { const td = document.createElement("td"); td.textContent = v; tr.appendChild(td); }
+            const tdAct = document.createElement("td");
+            const btn = document.createElement("button"); btn.type = "button"; btn.className = "btn"; btn.textContent = "Safe Unmount";
+            btn.addEventListener("click", () => postForm("cgi-bin/usb.cgi", "action=umount&dev=" + encodeURIComponent(m.dev), document.getElementById("usb-msg"), "Safely unmounted."));
+            tdAct.appendChild(btn);
+            tr.appendChild(tdAct);
+            um.appendChild(tr);
+          }
+        }
+      }
+      if (lRes && lRes.ok) {
+        const ld = await lRes.json();
+        const lb = document.getElementById("led-body");
+        if (lb && (!lb.contains(document.activeElement) || !lb.children.length)) {
+          lb.textContent = "";
+          const labels = {
+            led_power_green: "Power (Green)", led_internet_green: "Internet (Green)", led_internet_red: "Internet (Red)",
+            led_wifi_24g_orange: "Wi-Fi 2.4G (Orange)", led_wifi_5g_orange: "Wi-Fi 5G (Orange)", led_usb_green: "USB (Green)",
+            led_xpon_green: "xPON (Green)", led_xpon_red: "xPON (Red)", led_fxs_green: "Phone FXS (Green)", led_fxs_orange: "Phone FXS (Orange)",
+          };
+          for (const x of ld.leds || []) {
+            const tr = document.createElement("tr");
+            const curMode = x.trigger === "none" ? (x.brightness > 0 ? "on" : "off") : (x.trigger === "default-on" ? "on" : (x.trigger === "nand-disk" ? "nand" : x.trigger));
+            const curState = curMode === "netdev" ? ("netdev (" + (x.device || "-") + ")") : (curMode === "timer" ? ("blink " + x.delay_on + "/" + x.delay_off + "ms") : curMode);
+            const tdName = document.createElement("td"); tdName.textContent = labels[x.name] || x.name;
+            const tdSt = document.createElement("td"); tdSt.textContent = curState;
+            const tdMode = document.createElement("td");
+            const sel = document.createElement("select");
+            for (const [mv, ml] of [["off","Off"],["on","Solid On"],["netdev","Network Activity"],["timer","Blink (Timer)"],["usbdev","USB Activity"],["nand","NAND Flash"]]) {
+              const o = document.createElement("option"); o.value = mv; o.textContent = ml;
+              if (curMode === mv) o.selected = true;
+              sel.appendChild(o);
+            }
+            tdMode.appendChild(sel);
+            const tdArg = document.createElement("td");
+            const inp = document.createElement("input"); inp.style.width = "130px";
+            inp.placeholder = "active / wlan0 / 500,500";
+            inp.value = curMode === "netdev" ? (x.device || "active") : (curMode === "timer" ? (x.delay_on + "," + x.delay_off) : "");
+            tdArg.appendChild(inp);
+            const tdAct = document.createElement("td");
+            const btn = document.createElement("button"); btn.type = "button"; btn.className = "btn"; btn.textContent = "Apply";
+            btn.addEventListener("click", () => {
+              const m = sel.value;
+              let a1 = inp.value.trim(), a2 = "";
+              if (m === "timer") { const p = a1.split(","); a1 = p[0] || "500"; a2 = p[1] || a1; }
+              if (m === "netdev" && !a1) a1 = "active";
+              postForm("cgi-bin/leds.cgi", "action=set&led=" + encodeURIComponent(x.name) + "&mode=" + encodeURIComponent(m) + "&arg1=" + encodeURIComponent(a1) + "&arg2=" + encodeURIComponent(a2), document.getElementById("led-msg"), (labels[x.name] || x.name) + " updated.");
+            });
+            tdAct.appendChild(btn);
+            tr.appendChild(tdName); tr.appendChild(tdSt); tr.appendChild(tdMode); tr.appendChild(tdArg); tr.appendChild(tdAct);
+            lb.appendChild(tr);
+          }
+        }
+      }
+    } catch (_) {}
+  }
+
+  function syncTimer() {
+    if (state.timer) clearInterval(state.timer);
+    const ms = Number(document.getElementById("poll-rate").value || 0);
+    if (ms > 0) {
+      const interval = document.visibilityState === "hidden" ? 30000 : ms;
+      state.timer = setInterval(refreshAll, interval);
+    }
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && !document.getElementById("app-shell").classList.contains("hidden")) refreshAll();
+    syncTimer();
+  });
+  document.getElementById("rail-btn").addEventListener("click", () => {
+    if (window.innerWidth <= 1023) { setMobileNav(false); }
+    else { document.getElementById("sidebar").classList.toggle("collapsed"); }
+  });
+
+  async function initSession() {
+    const r = await fetch("cgi-bin/auth.cgi", fetchOpts());
+    const d = await r.json();
+    if (d.authenticated) {
+      state.csrf = d.csrf; sessionStorage.setItem("zyextend_csrf", state.csrf);
+      setAuthUI(true); await refreshAll(); syncTimer();
+    } else {
+      state.sid = ""; state.csrf = "";
+      document.cookie = "ZYEXTEND_SID=; Path=/cgi-bin; Max-Age=0; SameSite=Lax";
+    document.cookie = "ZYEXTEND_SID=; Path=/; Max-Age=0; SameSite=Lax";
+      sessionStorage.removeItem("zyextend_sid"); sessionStorage.removeItem("zyextend_csrf");
+      setAuthUI(false);
+    }
+  }
+
+  document.getElementById("login-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const errEl = document.getElementById("login-err"); errEl.classList.add("hidden");
+    const body = "action=login&username=" + encodeURIComponent(document.getElementById("u").value) + "&password=" + encodeURIComponent(document.getElementById("p").value);
+    const r = await fetch("cgi-bin/auth.cgi", fetchOpts({ method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body }));
+    const d = await r.json();
+    if (r.ok && d.authenticated) {
+      document.getElementById("p").value = "";
+      state.sid = d.sid; state.csrf = d.csrf;
+      document.cookie = "ZYEXTEND_SID=; Path=/cgi-bin; Max-Age=0; SameSite=Lax";
+      document.cookie = "ZYEXTEND_SID=" + state.sid + "; Path=/; SameSite=Lax";
+      sessionStorage.setItem("zyextend_sid", state.sid);
+      sessionStorage.setItem("zyextend_csrf", state.csrf);
+      setAuthUI(true); await refreshAll(); syncTimer();
+    } else {
+      errEl.textContent = r.status === 429 ? "Too many failed attempts. Wait 5 minutes." : "Invalid credentials.";
+      errEl.classList.remove("hidden");
+    }
+  });
+
+  document.getElementById("logout-btn").addEventListener("click", async () => {
+    await fetch("cgi-bin/auth.cgi", fetchOpts({ method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: "action=logout&csrf=" + encodeURIComponent(state.csrf) }));
+    document.cookie = "ZYEXTEND_SID=; Path=/cgi-bin; Max-Age=0; SameSite=Lax";
+    document.cookie = "ZYEXTEND_SID=; Path=/; Max-Age=0; SameSite=Lax";
+    state.sid = ""; state.csrf = ""; sessionStorage.removeItem("zyextend_sid"); sessionStorage.removeItem("zyextend_csrf");
+    setAuthUI(false);
+  });
+
+  function showToast(msg, isErr) {
+    const stack = document.getElementById("toast-stack");
+    if (!stack || !msg) return;
+    const t = document.createElement("div");
+    t.className = "toast" + (isErr ? " err" : "");
+    t.textContent = msg;
+    stack.appendChild(t);
+    setTimeout(() => t.remove(), 3500);
+  }
+
+  async function postForm(url, body, msgEl, okText) {
+    if (msgEl) msgEl.textContent = "Applying...";
+    const r = await fetch(url, fetchOpts({ method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: body + "&csrf=" + encodeURIComponent(state.csrf) }));
+    const d = await r.json();
+    const resText = r.ok ? okText : ("Error: " + (d.error || r.status));
+    if (msgEl) msgEl.textContent = resText;
+    showToast(resText, !r.ok);
+    if (r.ok) refreshSecondary();
+    return { r, d };
+  }
+
+  document.getElementById("dns-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    postForm("cgi-bin/network.cgi", "action=dns&dns1=" + encodeURIComponent(document.getElementById("dns1").value.trim()) + "&dns2=" + encodeURIComponent(document.getElementById("dns2").value.trim()), document.getElementById("dns-msg"), "DNS updated.");
+  });
+  function syncVxdChannels(band, selCh) {
+    const sel = document.getElementById("vxd-ch");
+    const opts = band === "24" ? ["1","2","3","4","5","6","7","8","9","10","11","12","13"] : ["36","40","44","48","149","153","157","161"];
+    sel.textContent = "";
+    for (const c of opts) {
+      const o = document.createElement("option"); o.value = c; o.textContent = c;
+      if (String(selCh) === c) o.selected = true;
+      sel.appendChild(o);
+    }
+  }
+  document.getElementById("vxd-band").addEventListener("change", (e) => syncVxdChannels(e.target.value, e.target.value === "24" ? "6" : "48"));
+  document.getElementById("vxd-reconn-btn").addEventListener("click", () => postForm("cgi-bin/wireless.cgi", "action=reconnect", document.getElementById("vxd-msg"), "Reconnect triggered."));
+  document.getElementById("fo-toggle-btn").addEventListener("click", () => {
+    const next = (state.wlData && state.wlData.failover_enabled) ? "0" : "1";
+    postForm("cgi-bin/wireless.cgi", "action=failover&enabled=" + next, document.getElementById("vxd-msg"), "Failover updated.");
+  });
+  document.getElementById("ap24-tog-btn").addEventListener("click", () => {
+    const next = (state.wlData && state.wlData.ap24 && state.wlData.ap24.enabled) ? "0" : "1";
+    postForm("cgi-bin/wireless.cgi", "action=ap_toggle&band=24&enabled=" + next, document.getElementById("ap-tog-msg"), "2.4 GHz AP updated.");
+  });
+  document.getElementById("ap5-tog-btn").addEventListener("click", () => {
+    const next = (state.wlData && state.wlData.ap5 && state.wlData.ap5.enabled) ? "0" : "1";
+    postForm("cgi-bin/wireless.cgi", "action=ap_toggle&band=5&enabled=" + next, document.getElementById("ap-tog-msg"), "5 GHz AP updated.");
+  });
+  document.getElementById("vxd-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const b = "action=uplink&band=" + encodeURIComponent(document.getElementById("vxd-band").value)
+      + "&ssid=" + encodeURIComponent(document.getElementById("vxd-ssid").value.trim())
+      + "&channel=" + encodeURIComponent(document.getElementById("vxd-ch").value)
+      + "&psk=" + encodeURIComponent(document.getElementById("vxd-psk").value)
+      + "&dhcp_mode=" + encodeURIComponent(document.getElementById("vxd-dmode").value)
+      + "&ip=" + encodeURIComponent(document.getElementById("vxd-ip").value.trim())
+      + "&gw=" + encodeURIComponent(document.getElementById("vxd-gw").value.trim());
+    postForm("cgi-bin/wireless.cgi", b, document.getElementById("vxd-set-msg"), "Uplink updated.");
+  });
+  document.getElementById("vxd-save-btn").addEventListener("click", () => {
+    const pname = document.getElementById("vxd-pname").value.trim();
+    if (!/^[a-zA-Z0-9_-]{1,24}$/.test(pname)) { document.getElementById("vxd-set-msg").textContent = "Enter valid Profile Name (a-z0-9_-)."; return; }
+    const b = "action=profile_save&name=" + encodeURIComponent(pname)
+      + "&band=" + encodeURIComponent(document.getElementById("vxd-band").value)
+      + "&ssid=" + encodeURIComponent(document.getElementById("vxd-ssid").value.trim())
+      + "&channel=" + encodeURIComponent(document.getElementById("vxd-ch").value)
+      + "&psk=" + encodeURIComponent(document.getElementById("vxd-psk").value)
+      + "&dhcp_mode=" + encodeURIComponent(document.getElementById("vxd-dmode").value)
+      + "&ip=" + encodeURIComponent(document.getElementById("vxd-ip").value.trim())
+      + "&gw=" + encodeURIComponent(document.getElementById("vxd-gw").value.trim());
+    postForm("cgi-bin/wireless.cgi", b, document.getElementById("vxd-set-msg"), "Profile saved.");
+  });
+  document.getElementById("ap-band").addEventListener("change", (e) => {
+    if (!state.wlData) return;
+    const curAp = e.target.value === "5" ? state.wlData.ap5 : state.wlData.ap24;
+    if (curAp) {
+      document.getElementById("ap-ssid").value = curAp.ssid || "";
+      document.getElementById("ap-ch").value = curAp.channel || "";
+    }
+  });
+  document.getElementById("ap-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const b = "action=ap&band=" + encodeURIComponent(document.getElementById("ap-band").value)
+      + "&ssid=" + encodeURIComponent(document.getElementById("ap-ssid").value.trim())
+      + "&channel=" + encodeURIComponent(document.getElementById("ap-ch").value.trim())
+      + "&psk=" + encodeURIComponent(document.getElementById("ap-psk").value);
+    postForm("cgi-bin/wireless.cgi", b, document.getElementById("ap-msg"), "AP updated.");
+  });
+  document.getElementById("scan-btn").addEventListener("click", async () => {
+    const sBody = document.getElementById("scan-body"); sBody.innerHTML = '<tr><td colspan="8">Scanning...</td></tr>';
+    const r = await fetch("cgi-bin/scan.cgi", fetchOpts());
+    if (!r.ok) { sBody.innerHTML = '<tr><td colspan="8">Scan failed</td></tr>'; return; }
+    const d = await r.json(); sBody.textContent = "";
+    for (const n of d.networks || []) {
+      const tr = document.createElement("tr");
+      for (const v of [n.band, n.ssid, n.bssid, String(n.channel), String(n.rssi), n.encryption, n.bandwidth]) { const td = document.createElement("td"); td.textContent = v; tr.appendChild(td); }
+      const tdAct = document.createElement("td");
+      if (n.ssid) {
+        const btn = document.createElement("button"); btn.type = "button"; btn.className = "btn"; btn.textContent = "Choose";
+        btn.addEventListener("click", () => {
+          const bVal = n.band === "2.4GHz" ? "24" : "5";
+          document.getElementById("vxd-band").value = bVal;
+          syncVxdChannels(bVal, String(n.channel));
+          document.getElementById("vxd-ssid").value = n.ssid;
+          document.getElementById("vxd-set-msg").textContent = "Selected " + n.ssid + " (" + n.band + ", Ch " + n.channel + ") — enter password & Connect.";
+          document.getElementById("vxd-form").scrollIntoView({ behavior: "smooth", block: "nearest" });
+          document.getElementById("vxd-psk").focus();
+        });
+        tdAct.appendChild(btn);
+      } else { tdAct.textContent = "-"; }
+      tr.appendChild(tdAct);
+      sBody.appendChild(tr);
+    }
+  });
+  document.getElementById("pfwd-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    postForm("cgi-bin/firewall.cgi", "action=portfwd_add&proto=" + encodeURIComponent(document.getElementById("pf-proto").value) + "&ext_port=" + encodeURIComponent(document.getElementById("pf-ext").value.trim()) + "&int_ip=" + encodeURIComponent(document.getElementById("pf-ip").value.trim()) + "&int_port=" + encodeURIComponent(document.getElementById("pf-int").value.trim()), document.getElementById("pf-msg"), "Rule added.");
+  });
+  document.getElementById("pf-clear-btn").addEventListener("click", () => postForm("cgi-bin/firewall.cgi", "action=portfwd_clear", document.getElementById("pf-msg"), "Rules cleared."));
+  document.getElementById("qos-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    postForm("cgi-bin/services.cgi", "action=qos_set&rate_kbps=" + encodeURIComponent(document.getElementById("qos-rate").value.trim()), document.getElementById("qos-msg"), "QoS applied.");
+  });
+  document.getElementById("qos-clear-btn").addEventListener("click", () => postForm("cgi-bin/services.cgi", "action=qos_clear", document.getElementById("qos-msg"), "QoS disabled."));
+  document.getElementById("diag-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const out = document.getElementById("diag-out"); out.textContent = "Running...";
+    const r = await fetch("cgi-bin/diag.cgi", fetchOpts({ method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: "tool=" + encodeURIComponent(document.getElementById("diag-tool").value) + "&target=" + encodeURIComponent(document.getElementById("diag-target").value.trim()) + "&csrf=" + encodeURIComponent(state.csrf) }));
+    const d = await r.json();
+    out.textContent = r.ok ? d.output : ("Error: " + (d.error || r.status));
+  });
+  document.getElementById("pw-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const msg = document.getElementById("pw-msg");
+    const { r, d } = await postForm("cgi-bin/auth.cgi", "action=passwd&current_password=" + encodeURIComponent(document.getElementById("pw-cur").value) + "&new_password=" + encodeURIComponent(document.getElementById("pw-new").value), msg, "Password updated.");
+    if (r.ok && d.sid) {
+      state.sid = d.sid; state.csrf = d.csrf;
+      document.cookie = "ZYEXTEND_SID=; Path=/cgi-bin; Max-Age=0; SameSite=Lax";
+      document.cookie = "ZYEXTEND_SID=" + state.sid + "; Path=/; SameSite=Lax";
+      document.getElementById("pw-cur").value = ""; document.getElementById("pw-new").value = "";
+    }
+  });
+  document.getElementById("adb-tog-btn").addEventListener("click", () => {
+    const next = state.adbEnabled ? "0" : "1";
+    postForm("cgi-bin/services.cgi", "action=adblock_set&enabled=" + next + "&domains=" + encodeURIComponent(document.getElementById("adb-custom").value.trim()), document.getElementById("adb-msg"), next === "1" ? "AdBlock enabled." : "AdBlock disabled.");
+  });
+  document.getElementById("guest-tog-btn").addEventListener("click", () => {
+    const next = (state.wlData && state.wlData.guest && state.wlData.guest.enabled) ? "0" : "1";
+    postForm("cgi-bin/wireless.cgi", "action=guest_set&enabled=" + next + "&ssid=" + encodeURIComponent(document.getElementById("guest-ssid").value.trim() || "AC001-Guest"), document.getElementById("guest-msg"), next === "1" ? "Guest Wi-Fi enabled." : "Guest Wi-Fi disabled.");
+  });
+  document.getElementById("guest-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    postForm("cgi-bin/wireless.cgi", "action=guest_set&enabled=1&ssid=" + encodeURIComponent(document.getElementById("guest-ssid").value.trim() || "AC001-Guest") + "&psk=" + encodeURIComponent(document.getElementById("guest-psk").value), document.getElementById("guest-msg"), "Guest Wi-Fi updated.");
+  });
+  document.getElementById("ftp-tog-btn").addEventListener("click", () => {
+    const next = state.ftpRunning ? "0" : "1";
+    postForm("cgi-bin/usb.cgi", "action=ftp_toggle&enabled=" + next, document.getElementById("ftp-msg"), next === "1" ? "FTP started." : "FTP stopped.");
+  });
+  document.getElementById("export-btn").addEventListener("click", async () => {
+    const out = document.getElementById("export-out");
+    const r = await fetch("cgi-bin/backup.cgi", fetchOpts());
+    out.textContent = r.ok ? JSON.stringify(await r.json(), null, 2) : ("Error: " + r.status);
+  });
+  document.getElementById("dl-btn").addEventListener("click", async () => {
+    const r = await fetch("cgi-bin/backup.cgi", fetchOpts());
+    if (!r.ok) return;
+    const blob = new Blob([JSON.stringify(await r.json(), null, 2)], { type: "application/json" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "zyextend-backup.json"; a.click();
+  });
+  document.getElementById("restore-btn").addEventListener("click", async () => {
+    const f = document.getElementById("restore-file").files[0];
+    const msg = document.getElementById("restore-msg");
+    if (!f) { msg.textContent = "Select a JSON backup file."; return; }
+    try {
+      const j = JSON.parse(await f.text());
+      const leds = (j.leds || []).map((x) => [x.led, x.mode, x.arg1 || "", x.arg2 || ""].join("|")).join(";");
+      const pfwds = (j.port_forwards || []).map((x) => [x.proto, x.ext_port, x.int_ip, x.int_port].join("|")).join(";");
+      const b = "action=restore&dns1=" + encodeURIComponent((j.dns && j.dns[0]) || "") + "&dns2=" + encodeURIComponent((j.dns && j.dns[1]) || "")
+        + "&adblock=" + (j.adblock_enabled ? "1" : "0") + "&leds=" + encodeURIComponent(leds) + "&pfwds=" + encodeURIComponent(pfwds);
+      await postForm("cgi-bin/backup.cgi", b, msg, "Configuration restored.");
+    } catch (_) { msg.textContent = "Invalid JSON file."; }
+  });
+
+  document.getElementById("dev-filter").addEventListener("input", renderClients);
+  function setMobileNav(open) {
+    document.getElementById("sidebar").classList.toggle("open", open);
+    document.getElementById("sb-backdrop").classList.toggle("open", open);
+  }
+  document.getElementById("menu-btn").addEventListener("click", () => setMobileNav(!document.getElementById("sidebar").classList.contains("open")));
+  document.getElementById("sb-backdrop").addEventListener("click", () => setMobileNav(false));
+  for (const b of document.querySelectorAll(".nav-item[data-page]")) {
+    b.addEventListener("click", () => {
+      document.querySelectorAll(".nav-item[data-page]").forEach((x) => x.classList.remove("active"));
+      b.classList.add("active");
+      document.querySelectorAll(".page").forEach((p) => p.classList.add("hidden"));
+      document.getElementById("page-" + b.dataset.page).classList.remove("hidden");
+      document.getElementById("page-title").textContent = b.textContent.trim();
+      setMobileNav(false);
+    });
+  }
+  for (const btn of document.querySelectorAll(".tab")) {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".tab").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active"); state.activeLog = btn.dataset.log; renderLog();
+    });
+  }
+  for (const btn of document.querySelectorAll(".led-pre")) {
+    btn.addEventListener("click", () => postForm("cgi-bin/leds.cgi", "action=preset&preset=" + encodeURIComponent(btn.dataset.preset), document.getElementById("led-msg"), "Preset applied: " + btn.textContent.trim()));
+  }
+  const legacyUrl = "https://" + location.hostname + (location.port === "8443" ? "/" : ":8444/");
+  for (const id of ["stock-link", "nav-legacy-link", "ov-legacy-btn", "about-legacy-btn"]) {
+    const el = document.getElementById(id);
+    if (el) el.href = legacyUrl;
+  }
+  const themeBtn = document.getElementById("theme-btn");
+  function applyTheme(t) { document.documentElement.setAttribute("data-theme", t); themeBtn.textContent = t === "dark" ? "Light" : "Dark"; localStorage.setItem("zyextend_theme", t); }
+  applyTheme(localStorage.getItem("zyextend_theme") || "dark");
+  themeBtn.addEventListener("click", () => applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark"));
+  document.getElementById("refresh-btn").addEventListener("click", refreshAll);
+  document.getElementById("poll-rate").addEventListener("change", syncTimer);
+
+  initSession();
+})();
+  </script>
+</body>
+</html>
