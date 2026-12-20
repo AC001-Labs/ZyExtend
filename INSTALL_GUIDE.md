@@ -60,7 +60,7 @@ If you want your Zyxel to repeat an existing Wi-Fi / mobile hotspot immediately:
 - Choose whether to configure an upstream repeater now (`Y/n`).
 - Choose preferred band (`5 GHz` -> `wlan0-vxd`, `2.4 GHz` -> `wlan1-vxd`, or `Auto` scan).
 - Pick an SSID discovered from the router's live `scan` (or type a hidden SSID) and enter its Wi-Fi passphrase.
-- Choose **DHCP *(recommended)* or Static IP** fallback, plus optional custom downstream AP names (default: `ZyExtend-2.4G` / `ZyExtend-5G` or keep stock names).
+- Choose **DHCP *(recommended)* or Static IP** fallback, plus optional custom downstream AP names (default: stock Zyxel names unless changed in **Wireless**).
 
 ### F. LED Behavior Preset
 - `repeater` *(Default)*: Power ON, Internet green tracks active repeater uplink (`wlan0-vxd`/`wlan1-vxd`), Wi-Fi LEDs track `wlan1`/`wlan0`, PON/FXS off.

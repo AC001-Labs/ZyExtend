@@ -412,7 +412,7 @@ details.adv summary { cursor: pointer; font-size: 12px; color: var(--muted); fon
               <button id="guest-tog-btn" class="btn" type="button">Enable Guest Wi-Fi</button>
             </div>
             <form id="guest-form" class="form-inline">
-              <input id="guest-ssid" placeholder="AC001-Guest" maxlength="32" style="width:180px">
+              <input id="guest-ssid" placeholder="ZyExtend-Guest" maxlength="32" style="width:180px">
               <input id="guest-psk" type="password" placeholder="Password (8-63 chars)" minlength="8" maxlength="63" style="width:180px">
               <button class="btn btn-primary" type="submit">Apply Guest</button>
               <span id="guest-msg" style="color:var(--muted);font-size:12px"></span>
@@ -589,7 +589,7 @@ details.adv summary { cursor: pointer; font-size: 12px; color: var(--muted); fon
                 <dt>Organization</dt><dd><a href="https://github.com/AC001-Labs/" target="_blank" rel="noopener" style="color:var(--accent);text-decoration:none">AC001 Labs</a></dd>
                 <dt>Primary UI (HTTPS 443)</dt><dd>ZyExtend</dd>
                 <dt>Legacy UI (HTTPS 8444)</dt><dd>Stock Zyxel Web Interface</dd>
-                <dt>AC001 Owns</dt><dd>Repeater, QoS, PFWD, USB, Telemetry</dd>
+                <dt>ZyExtend Owns</dt><dd>Repeater, QoS, PFWD, USB, Telemetry</dd>
                 <dt>Stock Firmware Owns</dt><dd>GPON, VoIP, TR-069, Base Bridge/Switch</dd>
                 <dt>Hardware Platform</dt><dd>Realtek RTL9607C (MIPS32r2, 132 MiB)</dd>
                 <dt>Stock Firmware</dt><dd>V100ACCU0b9_RC (Linux 4.4.140)</dd>
@@ -1196,11 +1196,11 @@ details.adv summary { cursor: pointer; font-size: 12px; color: var(--muted); fon
   });
   document.getElementById("guest-tog-btn").addEventListener("click", () => {
     const next = (state.wlData && state.wlData.guest && state.wlData.guest.enabled) ? "0" : "1";
-    postForm("cgi-bin/wireless.cgi", "action=guest_set&enabled=" + next + "&ssid=" + encodeURIComponent(document.getElementById("guest-ssid").value.trim() || "AC001-Guest"), document.getElementById("guest-msg"), next === "1" ? "Guest Wi-Fi enabled." : "Guest Wi-Fi disabled.");
+    postForm("cgi-bin/wireless.cgi", "action=guest_set&enabled=" + next + "&ssid=" + encodeURIComponent(document.getElementById("guest-ssid").value.trim() || "ZyExtend-Guest"), document.getElementById("guest-msg"), next === "1" ? "Guest Wi-Fi enabled." : "Guest Wi-Fi disabled.");
   });
   document.getElementById("guest-form").addEventListener("submit", (e) => {
     e.preventDefault();
-    postForm("cgi-bin/wireless.cgi", "action=guest_set&enabled=1&ssid=" + encodeURIComponent(document.getElementById("guest-ssid").value.trim() || "AC001-Guest") + "&psk=" + encodeURIComponent(document.getElementById("guest-psk").value), document.getElementById("guest-msg"), "Guest Wi-Fi updated.");
+    postForm("cgi-bin/wireless.cgi", "action=guest_set&enabled=1&ssid=" + encodeURIComponent(document.getElementById("guest-ssid").value.trim() || "ZyExtend-Guest") + "&psk=" + encodeURIComponent(document.getElementById("guest-psk").value), document.getElementById("guest-msg"), "Guest Wi-Fi updated.");
   });
   document.getElementById("ftp-tog-btn").addEventListener("click", async () => {
     const next = state.ftpRunning ? "0" : "1";

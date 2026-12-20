@@ -56,7 +56,7 @@ if [ -f "$STOCK_MENU" ] && ! grep -q "zyextendManager" "$STOCK_MENU" 2>/dev/null
     mount -o bind "$ZYEXTEND_MENU" "$STOCK_MENU" 2>/dev/null || true
 fi
 
-# Permissions (read/exec for ac001, no world-writable; etc & bin outside www)
+# Permissions (read/exec for zyextend, no world-writable; etc & bin outside www)
 chown -R 65534:65534 "$APP_DIR/www"
 chmod 700 "$APP_DIR/etc"
 chmod 755 "$APP_DIR" "$APP_DIR/bin" "$WWW_DIR" "$WWW_DIR/cgi-bin"
@@ -65,7 +65,7 @@ rm -f "$WWW_DIR/index.html"
 chmod 755 "$WWW_DIR/app.html"
 chmod 755 "$WWW_DIR/cgi-bin/"*.cgi
 
-# Copy TLS cert readable by ac001
+# Copy TLS cert readable by zyextend
 cp -f /etc/mycert/web.pem "$APP_DIR/etc/web.pem"
 chown 65534:65534 "$APP_DIR/etc/web.pem" 2>/dev/null || chmod 644 "$APP_DIR/etc/web.pem"
 chmod 600 "$APP_DIR/etc/web.pem" 2>/dev/null || true

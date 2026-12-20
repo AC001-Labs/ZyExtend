@@ -27,8 +27,6 @@ DEPLOY_FILES = [
     "bin/zyextend_watchdog.sh",
     "bin/zyextend_migrate.sh",
     "www/app.html",
-    "www/app.js",
-    "www/style.css",
     "www/cgi-bin/indexmain.cgi",
     "www/cgi-bin/auth.cgi",
     "www/cgi-bin/status.cgi",

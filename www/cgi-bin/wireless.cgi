@@ -39,7 +39,7 @@ if [ "$REQUEST_METHOD" = "GET" ]; then
     printf '\r\n{"ap24":{"ssid":"%s","channel":%s,"enabled":%s,"clients":%s,"width":"%s","security":"WPA2-PSK"},"ap5":{"ssid":"%s","channel":%s,"enabled":%s,"clients":%s,"width":"%s","security":"WPA2-PSK"},"guest":{"ssid":"%s","enabled":%s},"repeater":{"iface":"%s","band":"%s","ssid":"%s","channel":%s,"active":%s,"rssi":%s},"failover_enabled":%s,"profiles":[%s]}\n' \
         "$ap24_ssid" "${ap24_ch:-0}" "$ap24_en" "${ap24_sta:-0}" "$ap24_w" \
         "$ap5_ssid" "${ap5_ch:-0}" "$ap5_en" "${ap5_sta:-0}" "$ap5_w" \
-        "${g_ssid:-AC001-Guest}" "$g_en" \
+        "${g_ssid:-ZyExtend-Guest}" "$g_en" \
         "$uif" "$uband" "$vxd_ssid" "${vxd_ch:-0}" "${vxd_active:-0}" "${vxd_rssi:-0}" "$fo_json" "$prof_json"
     exit 0
 fi
@@ -190,7 +190,7 @@ if [ "$action" = "guest_set" ]; then
     ssid=$(echo "$body" | tr '&' '\n' | awk -F= '$1=="ssid"{print $2; exit}' | urldecode)
     psk=$(echo "$body" | tr '&' '\n' | awk -F= '$1=="psk"{print $2; exit}' | urldecode)
     [ "$en" = "1" ] || [ "$en" = "0" ] || bad_400 "invalid_enabled"
-    [ -z "$ssid" ] && ssid="AC001-Guest"
+    [ -z "$ssid" ] && ssid="ZyExtend-Guest"
     validate_ssid "$ssid" || bad_400 "invalid_ssid"
     if [ -n "$psk" ]; then
         [ ${#psk} -ge 8 ] && [ ${#psk} -le 63 ] || bad_400 "invalid_psk"

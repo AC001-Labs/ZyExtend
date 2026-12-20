@@ -1,5 +1,5 @@
 #!/bin/sh
-# Lightweight watchdog for AC001 Router Manager with bounded restarts & stock fallback
+# Lightweight watchdog for ZyExtend with bounded restarts & stock fallback
 # Usage: zyextend_watchdog.sh <zyextend_port> <legacy_port>
 
 . /var/app/zyextend/bin/lib_auth.sh

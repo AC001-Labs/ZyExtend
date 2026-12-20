@@ -1,5 +1,5 @@
 #!/bin/sh
-# Narrowly scoped, allowlist-validated control dispatcher for AC001 Router Manager
+# Narrowly scoped, allowlist-validated control dispatcher for ZyExtend
 
 . /var/app/zyextend/bin/lib_auth.sh
 
@@ -389,7 +389,7 @@ ADB_EOF
         ;;
     guest_set)
         # $1=enable(1|0), $2=ssid(optional), $3=psk(optional)
-        en="$1"; ssid="${2:-AC001-Guest}"; psk="$3"
+        en="$1"; ssid="${2:-ZyExtend-Guest}"; psk="$3"
         [ "$en" = "1" ] || [ "$en" = "0" ] || exit 2
         [ -n "$ssid" ] && [ ${#ssid} -le 32 ] || exit 2
         if [ -n "$psk" ]; then
