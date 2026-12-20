@@ -71,6 +71,14 @@ For full prompt-by-prompt details, see **[INSTALL_GUIDE.md](INSTALL_GUIDE.md)**.
 
 ---
 
+## Verified Footprint & Throughput (`V100ACCU0b9_RC`)
+
+- **Storage & RAM**: `372 KiB` used on `/var/app` (`1%` of UBI volume), `~2.6 MiB` `mini_httpd` `VmRSS`, `0%` idle CPU.
+- **Repeater Uplink Performance (`4-stream local NAT`)**: Fixing stock `rtl8192cd` `vxd` defaults (`band=76`, `use40M=2`, `ampdu=1`) boosted 5 GHz routed throughput from `17.91 / 7.85 Mbps` (`46–78%` CPU) to **`87.15 Mbps` up / `68.87 Mbps` down** (`19.4% / 13.0%` CPU).
+- **Clean Rollback**: Run `sh /var/app/zyextend/uninstall.sh` over SSH to restore stock Zyxel UI on `80/443`, or see [RECOVERY.md](RECOVERY.md).
+
+---
+
 ## Documentation
 
 | Guide | Contents |
@@ -78,10 +86,12 @@ For full prompt-by-prompt details, see **[INSTALL_GUIDE.md](INSTALL_GUIDE.md)**.
 | [INSTALL_GUIDE.md](INSTALL_GUIDE.md) | Complete step-by-step setup wizard walkthrough, dual-router precaution, and post-reset behavior |
 | [FEATURES_GUIDE.md](FEATURES_GUIDE.md) | Where every feature lives in the UI & how to use repeater failover, LEDs, USB, AdBlock, etc. |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Boot sequence, CGI backend, bind-mounts, firewall & watchdog design |
-| [SECURITY.md](SECURITY.md) | Threat model, KDF/session hardening, privilege separation, and `mini_httpd` audit |
+| [SECURITY.md](SECURITY.md) | Threat model, PBKDF2/session controls, `HttpOnly` limitation, and `mini_httpd` audit |
+| [PERFORMANCE_REPORT.md](PERFORMANCE_REPORT.md) | Memory, KDF, and 4-stream NAT benchmarks (HW NAT ON/OFF) |
+| [TEST_REPORT.md](TEST_REPORT.md) | Physical cold-boot, USB/FTP, isolation, and automated test results |
 | [RECOVERY.md](RECOVERY.md) | Rollback, clean uninstall, factory reset recovery, and emergency SSH access |
-| [FEATURE_MATRIX.md](FEATURE_MATRIX.md) | Verified vs unsupported hardware/kernel capabilities |
-| [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) | Current hardware/driver constraints |
+| [FEATURE_MATRIX.md](FEATURE_MATRIX.md) | Verified vs pending vs unsupported hardware/kernel capabilities |
+| [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) | Firmware scope (`V100ACCU0b9_RC`) and hardware/driver constraints |
 
 ---
 
