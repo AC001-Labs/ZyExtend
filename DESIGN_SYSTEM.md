@@ -1,6 +1,6 @@
-# AC001 Router Manager — Design System (`Precision Industrial`)
+# ZyExtend — Design System (`Precision Industrial`)
 
-**Product**: AC001 Router Manager (`AC001 Labs`)  
+**Product**: ZyExtend (`AC001 Labs`)  
 **Dials**: `DESIGN_VARIANCE=3`, `MOTION_INTENSITY=1`, `VISUAL_DENSITY=7`  
 **Stack**: Vanilla HTML5, CSS3, ES6 (`0` external CDNs, `0` JS frameworks, `0` telemetry)
 

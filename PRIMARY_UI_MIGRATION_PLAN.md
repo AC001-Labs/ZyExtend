@@ -1,50 +1,33 @@
-# Primary Web Interface Replacement Plan — AC001 Router Manager
+# Primary Web Interface Replacement — ZyExtend
 
-**Objective**: Make **AC001 Router Manager** the default administration interface at `https://<lan_ip>/` (port `443`, with HTTP port `80` redirecting to HTTPS `443`), while moving the stock Zyxel Legacy Administration UI to a separate authenticated HTTPS port (`8444`), **without** modifying raw flash or SquashFS partitions.
+**Status**: **Implemented & Verified (`v1.6.0`)**
 
----
-
-## 1. Verified Technical Foundations
-- **OverlayFS & Bind Mounts**: `CONFIG_OVERLAY_FS=y` is compiled into Linux `4.4.140`, and BusyBox `mount -o bind` is verified (`BIND_MOUNT_OK` on `/usr/shared/web/cgi-bin/menu.json`).
-- **Stock `mini_httpd` Layout**:
-  - `mini_httpd1` (`/etc/mini_httpd1.conf`): HTTP port `80`, `dir=/usr/shared/web`, `cgipat=cgi-bin/*`, `pidfile=/tmp/mini_httpd1.pid`.
-  - `mini_httpd2` (`/etc/mini_httpd2.conf`): HTTPS port `443`, `dir=/usr/shared/web`, `cgipat=cgi-bin/*`, `ssl`, `certfile=/etc/mycert/web.pem`, `pidfile=/tmp/mini_httpd2.pid`.
-- **Backend Preservation**: Stock CGIs (`/usr/shared/web/cgi-bin/*`) communicate with `ccc_mr` / `ccc_das` / `ccc_be`, GPON (`omcidrv`), and VoIP (`voiceApp`) independently of which port `mini_httpd2` listens on.
+ZyExtend serves as the default administration interface at `https://<lan_ip>/` (port `443`, with HTTP port `80` redirecting to HTTPS `443`), while moving the stock Zyxel Legacy Administration UI to authenticated HTTPS port `8444` (`https://<lan_ip>:8444/`), **without** modifying raw flash or SquashFS partitions. Users who prefer keeping stock Zyxel on `80`/`443` can choose `--port-mode 8443` during setup.
 
 ---
 
-## 2. Target Port Architecture (Reversible Runtime Swap)
-
-| Service | Current Port | Target Port | Bind Address | Role |
-| :--- | :--- | :--- | :--- | :--- |
-| **AC001 Router Manager (HTTPS)** | `8443` | **`443`** | `<br0_ip>` | Primary router dashboard (`https://<lan_ip>/`) |
-| **AC001 HTTP->HTTPS Redirector** | — | **`80`** | `<br0_ip>` | Redirects `http://<lan_ip>/` -> `https://<lan_ip>/` |
-| **Legacy Zyxel UI (HTTPS)** | `443` | **`8444`** | `<br0_ip>` | Authenticated Legacy Administration (GPON/VoIP/stock) |
-| **Dropbear SSH** | `22` | **`22`** | LAN (`br0`) | Emergency & maintenance shell |
+## 1. Technical Foundations
+- **Bind Mounts**: BusyBox `mount -o bind` isolates runtime overrides cleanly on `/usr/shared/web/cgi-bin/menu.json`, `/etc/mini_httpd1.conf`, and `/etc/mini_httpd2.conf` so stock supervisor `/usr/bin/hachi` cannot overwrite ZyExtend ports.
+- **Stock `mini_httpd` Relocation**:
+  - `mini_httpd2` config is copied to `/tmp/legacy_httpd2.conf` (`port=8444`, `host=<br0_ip>`, `pidfile=/tmp/legacy_httpd2.pid`).
+  - ZyExtend binds `mini_httpd` directly to `port=443`, `host=<br0_ip>`, `dir=/var/app/zyextend/www`, serving `app.html` (`cgi-bin/indexmain.cgi` redirects `/` -> `302 /app.html`).
+  - Port `80` runs a lightweight HTTPS redirector (`httpd80.conf`).
 
 ---
 
-## 3. Startup Sequence, Port Conflict Prevention & Automatic Fallback
-Executed at boot from `/var/config/run_test.sh` (after `mini_httpd1` and `mini_httpd2` start):
-1. **Verify AC001 assets**: Check `/var/app/zyextend/www/index.html`, `auth.cgi`, and `/var/app/zyextend/etc/web.pem` exist and pass `sh -n` syntax check. If missing/corrupted, **abort migration and leave stock `mini_httpd1`/`mini_httpd2` on `80`/`443`**.
-2. **Move Legacy Zyxel UI to `8444`**:
-   - Copy `/etc/mini_httpd2.conf` -> `/tmp/legacy_httpd2.conf`, update `port=8444`, `host=<lan_ip>`, `pidfile=/tmp/legacy_httpd2.pid`.
-   - Stop `/tmp/mini_httpd2.pid` and `/tmp/mini_httpd1.pid`.
-   - Start `/usr/bin/mini_httpd -C /tmp/legacy_httpd2.conf &`.
-3. **Start AC001 Router Manager on `443`** (and HTTP->HTTPS redirector on `80`):
-   - Start `/usr/bin/mini_httpd -C /var/app/zyextend/etc/httpd.conf` (`port=443`, `host=<lan_ip>`).
-   - **Health Check & Automatic Fallback**: Wait 2s and verify `/tmp/zyextend_httpd.pid` is alive and port `443` is listening. If not, **immediately kill AC001 and restart stock `/usr/bin/mini_httpd -C /etc/mini_httpd1.conf` & `mini_httpd2.conf` on `80`/`443`**.
+## 2. Port Architecture (`--port-mode 443`)
+
+| Service | Port | Bind Address | Role |
+| :--- | :--- | :--- | :--- |
+| **ZyExtend (HTTPS)** | **`443`** | `<br0_ip>` | Primary router dashboard (`https://<lan_ip>/`) |
+| **ZyExtend Redirector (HTTP)** | **`80`** | `<br0_ip>` | Redirects `http://<lan_ip>/` -> `https://<lan_ip>/` |
+| **Legacy Zyxel UI (HTTPS)** | **`8444`** | `<br0_ip>` | Authenticated Legacy Administration (GPON / VoIP / TR-069) |
+| **Dropbear SSH** | **`22`** | LAN (`br0`) | Emergency & maintenance shell |
 
 ---
 
-## 4. Rollback & Factory Reset Behavior
-- **Immediate Rollback**: `sh /var/app/zyextend/uninstall.sh` stops AC001 on `443`/`80`, unmounts `menu.json`, removes `# BEGIN_ZYEXTEND_UI` from `/var/config/run_test.sh`, and restarts stock `mini_httpd1` (`80`) and `mini_httpd2` (`443`).
-- **Factory Reset Recovery**: A router factory reset clears `ubi_Config` (`/var/config`), removing `run_test.sh`; the router automatically boots straight into the untouched stock Zyxel UI on `80`/`443` (with `/var/app/zyextend/` harmlessly dormant on `ubi0_1`).
-
----
-
-## 5. Readiness Gate
-Primary UI replacement on port `443` will only be executed after:
-1. Browser login/session handling is confirmed working cleanly in Edge/Chrome.
-2. 24-hour stability soak of `v1.0.0-rc` passes without crashes or memory leaks.
-3. User explicitly approves switching port `443` from stock Zyxel UI to AC001 Router Manager.
+## 3. Healthcheck, Watchdog & Rollback
+- **Pre-flight Validation ([zyextend_migrate.sh](bin/zyextend_migrate.sh))**: Validates `/var/app/zyextend/www/app.html`, `cgi-bin/indexmain.cgi`, `cgi-bin/auth.cgi`, TLS cert `/var/app/zyextend/etc/web.pem`, and shell syntax (`sh -n`) before touching stock ports.
+- **Health Watchdog ([zyextend_watchdog.sh](bin/zyextend_watchdog.sh) + [zyextend_healthcheck.sh](bin/zyextend_healthcheck.sh))**: Polls every `60s`; if ZyExtend stops answering after up to 3 restart attempts, the watchdog automatically runs `zyextend_migrate.sh --rollback` to restore stock `80`/`443`.
+- **Manual Rollback**: Run `sh /var/app/zyextend/bin/zyextend_migrate.sh --rollback` (returns Legacy Zyxel UI to `80`/`443`), or `sh /var/app/zyextend/uninstall.sh` to remove ZyExtend cleanly.
+- **Factory Reset Recovery**: A router factory reset clears `/var/config/run_test.sh`, restores stock LAN `192.168.1.1`, disables SSH, and boots cleanly into stock Zyxel UI on `80`/`443`. Re-run `python setup_zyextend.py` to reinstall.

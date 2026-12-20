@@ -1,11 +1,15 @@
 # Recovery & Rollback Procedures
 
-1. **Remove AC001 Router Manager only**:
+1. **Switch Web UI back to Legacy Zyxel on `80`/`443` (keep ZyExtend on `:8443`)**:
+   ```sh
+   sh /var/app/zyextend/bin/zyextend_migrate.sh --rollback
+   ```
+2. **Completely Uninstall ZyExtend (keep SSH & stock UI unlock)**:
    ```sh
    sh /var/app/zyextend/uninstall.sh
    ```
-   Unmounts `/usr/shared/web/cgi-bin/menu.json`, stops `/tmp/zyextend_httpd.pid`, removes `# BEGIN_ZYEXTEND_UI` from `/var/config/run_test.sh`, and deletes `/var/app/zyextend`.
-2. **Revert to Pre-Repeater Unlocked Stock State**:
-   - Remove `# BEGIN_REPEATER` from `/var/config/run_test.sh` and restore `backups/pre-repeater/config-pre-repeater.cfg` via the stock UI.
-3. **Revert to Factory-Reset Original Stock State**:
-   - `rm -f /var/config/run_test.sh` and restore `backups/original/config-original.cfg`.
+   Unmounts `menu.json` and stock `mini_httpd` overrides, kills ZyExtend daemons, removes `# BEGIN_ZYEXTEND_UI` from `/var/config/run_test.sh`, restores stock `80`/`443`, and removes `/var/app/zyextend`.
+3. **Revert Router to Original Stock Configuration**:
+   - Remove `/var/config/run_test.sh` over SSH (`rm -f /var/config/run_test.sh`) to disable boot hooks.
+   - Upload your saved `./backups/backup-YYYYMMDD-HHMMSS/config-original.cfg` via Legacy Zyxel UI (`Backup/Restore`), OR hold the physical **Reset** button for `>= 10 seconds` to reset NVRAM to clean factory stock (`192.168.1.1`, SSH closed).
+   - If you ever reinstall after a factory reset, simply run `python setup_zyextend.py` again over Ethernet.
