@@ -1,8 +1,8 @@
-# ZyExtend — Extended Router Manager for Zyxel PMG5617-R20B
+# ZyExtend — Aftermarket Router Management Platform for Zyxel PMG5617-R20B
 
-**ZyExtend** (by [AC001 Labs](https://github.com/AC001-Labs/) / [AbhiCrackerOfficial](https://github.com/AbhiCrackerOfficial)) is a lightweight, security-hardened management extension for the Airtel-branded **Zyxel PMG5617-R20B** (`V100ACCU0b9_RC`, Realtek `RTL9607C`, Linux `4.4.140`).
+**ZyExtend** (by [AC001 Labs](https://github.com/AC001-Labs/) / [AbhiCrackerOfficial](https://github.com/AbhiCrackerOfficial)) is a lightweight, open-source aftermarket router management platform for **Zyxel PMG5617-R20B** (`V100ACCU0b9_RC`, Realtek `RTL9607C`, Linux `4.4.140`) GPON routers, extending the stock firmware with advanced networking, dual-band wireless repeater functionality (`802.11n/ac`), and an independent management interface.
 
-Rather than replacing stock firmware or modifying raw NAND partitions, ZyExtend unlocks restricted vendor capabilities, runs in persistent `/var/app/zyextend/`, and becomes your primary HTTPS router dashboard on port `443` while preserving the **Legacy Zyxel Dashboard** on `https://<lan-ip>:8444`.
+Rather than replacing stock firmware or modifying raw NAND partitions, ZyExtend unlocks restricted vendor capabilities, runs in persistent `/var/app/zyextend/`, and serves as your primary HTTPS dashboard (`443`) while preserving the **Legacy Zyxel Dashboard** on `https://<lan-ip>:8444`. *(Experimental beta release; see [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md)).*
 
 > [!IMPORTANT]
 > **Using Ethernet alongside an existing `192.168.1.1` Wi-Fi router?**

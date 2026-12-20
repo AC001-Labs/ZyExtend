@@ -91,6 +91,14 @@ EOF
         ifconfig "$oif" down 2>/dev/null || true
         ifconfig "$uif" down 2>/dev/null || true
         iwpriv "$uif" set_mib opmode=8
+        if [ "$band" = "5" ]; then
+            iwpriv "$uif" set_mib band=76
+            iwpriv "$uif" set_mib use40M=2
+        else
+            iwpriv "$uif" set_mib band=11
+            iwpriv "$uif" set_mib use40M=1
+        fi
+        iwpriv "$uif" set_mib ampdu=1
         iwpriv "$uif" set_mib authtype=0
         iwpriv "$uif" set_mib encmode=2
         iwpriv "$uif" set_mib psk_enable=2
