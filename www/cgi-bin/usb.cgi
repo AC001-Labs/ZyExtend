@@ -43,7 +43,12 @@ if [ "$action" = "ftp_toggle" ]; then
     [ "$en" = "1" ] || [ "$en" = "0" ] || bad_400 "invalid_enabled"
     /var/app/zyextend/bin/zyextend_ctl.sh usb_ftp "$en" >/dev/null 2>&1 || bad_400 "ftp_failed"
     json_hdr
-    printf '\r\n{"ftp_running":%s}\n' "$([ "$en" = "1" ] && echo true || echo false)"
+    if [ "$en" = "1" ] && [ -r /tmp/zyextend_ftp_pass ]; then
+        fpass=$(cat /tmp/zyextend_ftp_pass 2>/dev/null)
+        printf '\r\n{"ftp_running":true,"ftp_user":"zyftp","ftp_pass":"%s"}\n' "$fpass"
+    else
+        printf '\r\n{"ftp_running":false}\n'
+    fi
     exit 0
 fi
 

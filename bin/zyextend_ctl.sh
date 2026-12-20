@@ -438,20 +438,36 @@ EOF
         ;;
     usb_ftp)
         en="$1"
+        fpass="$2"
         [ "$en" = "1" ] || [ "$en" = "0" ] || exit 2
         killall vsftpd 2>/dev/null || true
+        rm -f /tmp/zyextend_ftp_users.db /tmp/zyextend_ftp_pass
         if [ "$en" = "1" ]; then
             lan_ip=$(ifconfig br0 2>/dev/null | awk '/inet addr:/{split($2,a,":"); print a[2]}')
+            [ -n "$fpass" ] || fpass=$(/usr/sbin/openssl rand -hex 8)
+            mkdir -p /etc/pam.d /tmp/vsftpd_empty && chmod 555 /tmp/vsftpd_empty
+            cat > /etc/pam.d/vsftpd <<'PAM_EOF'
+auth required /lib/pam_userdb.so db=/tmp/zyextend_ftp_users
+account required /lib/pam_userdb.so db=/tmp/zyextend_ftp_users
+PAM_EOF
+            printf 'zyftp\n%s\n' "$fpass" | /bin/db_load -T -t hash /tmp/zyextend_ftp_users.db
+            chmod 600 /tmp/zyextend_ftp_users.db
+            printf '%s' "$fpass" > /tmp/zyextend_ftp_pass
+            chmod 600 /tmp/zyextend_ftp_pass
             cat > /tmp/zyextend_vsftpd.conf <<FTP_EOF
 listen=YES
 listen_address=${lan_ip}
 anonymous_enable=NO
 local_enable=YES
-write_enable=YES
-local_umask=022
+guest_enable=YES
+guest_username=nobody
+virtual_use_local_privs=YES
+write_enable=NO
 local_root=/var/mnt
 chroot_local_user=YES
 allow_writeable_chroot=YES
+secure_chroot_dir=/tmp/vsftpd_empty
+pam_service_name=vsftpd
 background=YES
 FTP_EOF
             /bin/vsftpd /tmp/zyextend_vsftpd.conf
@@ -461,7 +477,9 @@ FTP_EOF
     usb_umount)
         dev="$1"
         echo "$dev" | grep -Eq '^sd[a-z][0-9]+$' || exit 2
-        umount "/dev/$dev" 2>&1 || exit 1
+        while grep -q "^/dev/${dev} " /proc/mounts 2>/dev/null; do
+            umount "/dev/$dev" 2>&1 || exit 1
+        done
         echo "usb_unmounted"
         ;;
     usb_mount_ro)

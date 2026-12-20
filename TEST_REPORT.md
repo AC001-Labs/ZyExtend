@@ -11,6 +11,8 @@ Verified physically on the Zyxel PMG5617-R20B (`V100ACCU0b9_RC`):
   - Bad passphrase test on `vxd_set` returned `vxd_rolled_back` (`RC=1`), preserving working uplink (`ping 1.1.1.1` `0%` loss).
   - External TCP (`22`, `53`, `80`, `443`, `8444`) and UDP (`53`) probes from upstream `192.168.1.3` to DHCP uplink IP `192.168.1.28` were blocked on both 5 GHz and 2.4 GHz, with `iptables` + `ip6tables` drop rules active.
   - Guest Wi-Fi (`guest_set 1`) verified `ebtables` `FORWARD` DROP rules (`wlan1-vap1` -> `wlan1`/`wlan0`/`eth0+`); DNS AdBlock (`adblock_set 1`) verified test ad domain returning `0.0.0.0` while `one.one.one.one` resolved normally.
+- **USB Storage & Authenticated `vsftpd` Verification (`Cruzer Blade` `0781:5567`)**:
+  - Physical pen-drive insertion enumerated `/dev/sda1` (`3,908,608 KiB` `vfat`), mounted read-only (`/var/mnt/zyextend_sda1`, `"mode": "ro"`), rejected anonymous FTP (`530`), authenticated unprivileged `zyftp` (`nobody`) via PAM Berkeley DB (`db_load`) with ephemeral 16-char CSPRNG credentials, blocked port `21` from upstream `192.168.1.3`, and safely unmounted `sda1` (`umount`).
 - **Software Reboot & Clean Uninstall / Reinstall Cycles**:
   - Software `reboot` test verified automatic restoration of `443` ZyExtend, `8444` Legacy UI, `PBKDF2` auth, `repeater` LEDs, and `wlan0-vxd` DHCP internet connectivity (`0%` loss `14.20 ms` avg) with no manual intervention.
   - `uninstall.sh` verified clean removal (`/var/app/zyextend` & boot hook removed, `:8444` closed, stock Zyxel HTTP/HTTPS `80`/`443` restored), followed by successful clean re-installation.

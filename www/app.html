@@ -1202,9 +1202,18 @@ details.adv summary { cursor: pointer; font-size: 12px; color: var(--muted); fon
     e.preventDefault();
     postForm("cgi-bin/wireless.cgi", "action=guest_set&enabled=1&ssid=" + encodeURIComponent(document.getElementById("guest-ssid").value.trim() || "AC001-Guest") + "&psk=" + encodeURIComponent(document.getElementById("guest-psk").value), document.getElementById("guest-msg"), "Guest Wi-Fi updated.");
   });
-  document.getElementById("ftp-tog-btn").addEventListener("click", () => {
+  document.getElementById("ftp-tog-btn").addEventListener("click", async () => {
     const next = state.ftpRunning ? "0" : "1";
-    postForm("cgi-bin/usb.cgi", "action=ftp_toggle&enabled=" + next, document.getElementById("ftp-msg"), next === "1" ? "FTP started." : "FTP stopped.");
+    const msgEl = document.getElementById("ftp-msg");
+    msgEl.textContent = next === "1" ? "Starting FTP..." : "Stopping FTP...";
+    const r = await fetch("cgi-bin/usb.cgi", fetchOpts({ method: "POST", body: "action=ftp_toggle&enabled=" + next + "&csrf=" + encodeURIComponent(state.csrf) }));
+    const d = await r.json().catch(() => ({}));
+    if (r.ok) {
+      msgEl.textContent = d.ftp_running ? ("FTP active -> user: " + d.ftp_user + " / pass: " + d.ftp_pass) : "FTP stopped.";
+      refreshAll();
+    } else {
+      msgEl.textContent = "Error: " + (d.error || r.status);
+    }
   });
   document.getElementById("export-btn").addEventListener("click", async () => {
     const out = document.getElementById("export-out");
